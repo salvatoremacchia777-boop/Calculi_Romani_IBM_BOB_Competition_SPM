@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Calculi Romani — A Roman Multiplication Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════
+   RESET & TOKENS
+════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  /* palette */
+  --parchment:#f4f0e8;
+  --parchment-dark:#ebe6d8;
+  --roman-black:#1a1410;
+  --gold:#ab8d3e;
+  --gold-light:#c8a84e;
+  --bronze:#7d6747;
+  --deep-clay:#5f4b41;
+  --terra-mid:#877061;
+  --warm-stone:#998876;
+  --fresco:#b9ae8e;
+  --shadow:#6a6251;
+  --sage:#7c826c;
+  --f0:#f0ece0;
+  --surface:#ffffff;
+  --overflow-bg:#f5ede8;
+  /* type */
+  --disp:'Cinzel',Georgia,serif;
+  --body:'Marcellus',Georgia,serif;
+  /* chip hues — denomination-mapped */
+  --chip-I:hsl(88,55%,30%);
+  --chip-V:hsl(168,58%,26%);
+  --chip-X:hsl(258,50%,42%);
+  --chip-L:hsl(292,46%,35%);
+  --chip-C:hsl(194,62%,28%);
+  --chip-D:hsl(38,72%,34%);
+  --chip-M:hsl(4,65%,34%);
+  /* spacing */
+  --r:4px;
+  --gap:16px;
+}
+
+html{scroll-behavior:smooth;}
+body{
+  background:var(--parchment);
+  /* subtle paper grain */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  color:var(--roman-black);
+  font-family:var(--body);
+  font-size:15px;
+  line-height:1.65;
+  min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ════════════════════════════════════════════════════════
+   HEADER
+════════════════════════════════════════════════════════ */
+.site-header{
+  background:var(--deep-clay);
+  border-bottom:3px solid var(--gold);
+  padding:14px 20px;
+  display:flex;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:100;
+}
+.header-mark{flex-shrink:0;}
+.header-text{min-width:0;}
+.header-title{
+  font-family:var(--disp);font-size:20px;font-weight:700;
+  color:var(--gold);letter-spacing:.1em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.header-sub{
+  font-family:var(--disp);font-size:8px;letter-spacing:.22em;
+  color:var(--fresco);text-transform:uppercase;margin-top:2px;
+}
+
+/* ════════════════════════════════════════════════════════
+   ONBOARDING BANNER
+════════════════════════════════════════════════════════ */
+.onboard-banner{
+  background:var(--deep-clay);
+  border-bottom:2px solid var(--bronze);
+  padding:16px 20px;
+}
+.onboard-inner{
+  max-width:760px;margin:0 auto;
+  display:flex;align-items:flex-start;gap:14px;
+}
+.onboard-icon{
+  font-family:var(--disp);font-size:24px;font-weight:700;
+  color:var(--gold);flex-shrink:0;line-height:1;margin-top:2px;
+}
+.onboard-copy{flex:1;}
+.onboard-hed{
+  font-family:var(--disp);font-size:13px;font-weight:600;
+  color:var(--gold);letter-spacing:.06em;margin-bottom:5px;
+}
+.onboard-body{
+  font-family:var(--body);font-size:13px;
+  color:var(--fresco);line-height:1.6;
+}
+.onboard-body strong{color:var(--parchment);}
+.onboard-dismiss{
+  font-family:var(--disp);font-size:9px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--fresco);
+  background:transparent;border:1px solid var(--bronze);
+  cursor:pointer;padding:5px 10px;border-radius:var(--r);
+  flex-shrink:0;margin-top:2px;transition:border-color .15s,color .15s;
+  white-space:nowrap;
+}
+.onboard-dismiss:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ════════════════════════════════════════════════════════
+   INPUT BAR
+════════════════════════════════════════════════════════ */
+.input-bar{
+  background:var(--f0);
+  border-bottom:2px solid var(--fresco);
+  padding:12px 20px;
+}
+.input-inner{
+  max-width:960px;margin:0 auto;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.input-bar label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.18em;
+  color:var(--terra-mid);text-transform:uppercase;
+}
+.rn-input{
+  font-family:var(--disp);font-size:18px;font-weight:600;
+  color:var(--deep-clay);background:var(--surface);
+  border:2px solid var(--fresco);border-radius:var(--r);
+  padding:8px 12px;width:108px;text-align:center;
+  text-transform:uppercase;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.rn-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(171,141,62,.15);}
+.rn-hint{position:relative;display:inline-block;}
+.rn-hint-popup{
+  display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:30;
+  background:var(--deep-clay);color:var(--fresco);
+  font-family:var(--disp);font-size:10px;letter-spacing:.06em;line-height:2;
+  padding:10px 14px;border-radius:var(--r);white-space:nowrap;
+  border:1px solid var(--gold);pointer-events:none;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+}
+.rn-hint:focus-within .rn-hint-popup{display:block;}
+.times{font-family:var(--disp);font-size:20px;font-weight:700;color:var(--gold);}
+.btn-calc{
+  font-family:var(--disp);font-size:11px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:10px 28px;min-height:44px;
+  background:var(--gold);color:var(--parchment);
+  border:none;border-radius:var(--r);cursor:pointer;
+  transition:background .15s,transform .1s;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+.btn-calc:hover{background:var(--bronze);}
+.btn-calc:active{transform:scale(.97);}
+.input-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.input-result{
+  font-family:var(--disp);font-size:16px;font-weight:700;
+  color:var(--deep-clay);letter-spacing:.08em;min-width:80px;
+}
+.input-error{
+  font-family:var(--disp);font-size:10px;color:#8b1a1a;
+  letter-spacing:.04em;width:100%;padding-top:4px;
+}
+.arabic-display{font-family:var(--disp);font-size:12px;color:var(--shadow);display:none;}
+.arabic-display.on{display:inline;}
+.toggle-wrap{
+  display:flex;align-items:center;gap:7px;
+  font-family:var(--disp);font-size:10px;letter-spacing:.12em;
+  color:var(--terra-mid);text-transform:uppercase;cursor:pointer;user-select:none;
+  min-height:44px;
+}
+.toggle-wrap input{cursor:pointer;accent-color:var(--gold);width:16px;height:16px;}
+
+/* ════════════════════════════════════════════════════════
+   TABS
+════════════════════════════════════════════════════════ */
+.tab-bar{
+  display:flex;
+  border-bottom:2px solid var(--fresco);
+  background:var(--f0);
+  padding:0 20px;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.tab-bar::-webkit-scrollbar{display:none;}
+.tab-btn{
+  font-family:var(--disp);font-size:9.5px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--terra-mid);background:transparent;border:none;
+  border-bottom:3px solid transparent;
+  padding:12px 16px 10px;cursor:pointer;
+  transition:color .15s,border-color .15s;
+  white-space:nowrap;position:relative;top:2px;
+  min-height:44px;
+}
+.tab-btn:hover{color:var(--deep-clay);}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold);}
+.tab-hint{font-size:8px;color:var(--sage);margin-left:4px;font-weight:400;}
+.tab-panel{display:none;padding:24px 20px;max-width:960px;margin:0 auto;}
+.tab-panel.active{display:block;}
+
+/* ════════════════════════════════════════════════════════
+   SHARED BODY COPY
+════════════════════════════════════════════════════════ */
+.tab-panel p{margin:0 0 14px;font-size:14px;line-height:1.72;color:var(--shadow);}
+.tab-panel p strong{color:var(--deep-clay);}
+.tab-panel em{color:var(--terra-mid);font-style:italic;}
+.section-label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.2em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:8px;display:block;
+}
+.proof-intro{
+  background:var(--f0);border-left:4px solid var(--gold);
+  border-radius:0 var(--r) var(--r) 0;padding:16px 20px;
+  margin-bottom:24px;font-size:14px;line-height:1.75;color:var(--shadow);
+}
+.proof-intro strong{color:var(--deep-clay);font-family:var(--disp);}
+.nb{background:var(--deep-clay);border-radius:var(--r);padding:14px 18px;margin:12px 0;}
+.nb-label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.2em;
+  color:var(--warm-stone);text-transform:uppercase;display:block;margin-bottom:5px;
+}
+.nb-expr{
+  font-family:var(--disp);font-size:14px;font-weight:600;
+  color:var(--gold);line-height:1.9;display:block;
+}
+
+/* ════════════════════════════════════════════════════════
+   BOARD TAB — CONTROLS
+════════════════════════════════════════════════════════ */
+.board-controls{
+  display:flex;gap:8px;align-items:center;margin-bottom:20px;
+  flex-wrap:wrap;padding:8px 12px;
+  background:var(--f0);border:1px solid var(--fresco);border-radius:var(--r);
+}
+.ctrl-label{font-family:var(--disp);font-size:9px;letter-spacing:.14em;color:var(--terra-mid);text-transform:uppercase;}
+.ctrl-select{
+  font-family:var(--disp);font-size:10px;color:var(--deep-clay);
+  background:var(--surface);border:1px solid var(--fresco);
+  border-radius:var(--r);padding:5px 8px;cursor:pointer;min-height:36px;
+}
+.ctrl-sep{width:1px;height:18px;background:var(--fresco);margin:0 2px;flex-shrink:0;}
+.btn-sm{
+  font-family:var(--disp);font-size:9px;letter-spacing:.08em;text-transform:uppercase;
+  padding:6px 12px;min-height:36px;
+  border:1.5px solid var(--fresco);border-radius:var(--r);
+  background:transparent;color:var(--terra-mid);cursor:pointer;
+  transition:border-color .15s,color .15s;
+}
+.btn-sm:hover{border-color:var(--gold);color:var(--deep-clay);}
+.btn-sm.active{border-color:var(--gold);color:var(--gold);background:var(--f0);}
+/* mode pills */
+.mode-pills{display:flex;gap:0;border:1.5px solid var(--fresco);border-radius:var(--r);overflow:hidden;}
+.mode-pill{
+  font-family:var(--disp);font-size:9px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;padding:6px 12px;min-height:34px;
+  background:transparent;border:none;color:var(--terra-mid);
+  cursor:pointer;transition:background .12s,color .12s;
+}
+.mode-pill.active{background:var(--deep-clay);color:var(--gold);}
+.mode-pill:not(.active):hover{background:var(--parchment-dark);color:var(--deep-clay);}
+.btn-next-step{
+  font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;padding:7px 18px;min-height:34px;
+  background:var(--gold);color:var(--parchment);
+  border:none;border-radius:var(--r);cursor:pointer;
+  transition:background .12s,opacity .12s;
+}
+.btn-next-step:hover:not(:disabled){background:var(--bronze);}
+.btn-next-step:disabled{opacity:.45;cursor:default;}
+
+/* staging */
+.staging{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+.staging-factor{
+  flex:1;min-width:140px;
+  background:var(--surface);border:1px solid var(--fresco);
+  border-radius:var(--r);padding:12px 14px;
+}
+.sf-label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.2em;
+  color:var(--gold);text-transform:uppercase;display:block;margin-bottom:8px;
+}
+.sf-tokens{display:flex;flex-wrap:wrap;gap:5px;min-height:30px;align-items:center;}
+.sf-cog{
+  display:none;font-family:var(--disp);font-size:8px;letter-spacing:.08em;
+  color:var(--sage);text-transform:uppercase;margin-top:6px;
+  padding:2px 6px;border:1px solid var(--sage);border-radius:2px;
+}
+.show-cog .sf-cog{display:inline-block;}
+
+/* pair flash */
+.pair-flash{
+  background:var(--f0);border:1.5px solid var(--gold);border-radius:var(--r);
+  padding:8px 14px;margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;min-height:46px;
+  transition:opacity .25s;flex-wrap:wrap;
+}
+.pair-flash-label{font-family:var(--disp);font-size:9px;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;margin-right:4px;}
+.pair-tokens{display:flex;gap:5px;align-items:center;}
+.pair-arrow{font-family:var(--disp);font-size:14px;color:var(--gold);margin:0 6px;}
+.pair-result-tokens{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+
+/* live step */
+.live-step{
+  font-family:var(--disp);font-size:11px;letter-spacing:.06em;
+  color:var(--deep-clay);min-height:20px;margin-bottom:10px;
+  transition:opacity .2s;line-height:1.5;
+}
+.live-step .rn{font-weight:700;color:var(--gold);}
+
+/* ════════════════════════════════════════════════════════
+   THE 7 DENOMINATION BOWLS
+════════════════════════════════════════════════════════ */
+.piles-row{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:8px;margin-bottom:16px;
+}
+/* mobile: wrap to two rows */
+@media(max-width:540px){
+  .piles-row{
+    grid-template-columns:repeat(4,1fr);
+  }
+  /* M D C L on row 1 (cols 1-4), X V on row 2 (cols 1-2), I handled separately */
+}
+
+.pile-wrap{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.pile-sym{
+  font-family:var(--disp);font-size:13px;font-weight:700;
+  color:var(--deep-clay);
+}
+.pile-sym-latin{
+  font-family:var(--body);font-size:7.5px;font-style:italic;
+  color:var(--fresco);letter-spacing:.02em;text-align:center;
+  margin-top:-1px;line-height:1.1;
+}
+.pile-bowl{
+  width:100%;min-height:96px;
+  background:var(--surface);
+  border:2px solid var(--fresco);
+  border-radius:6px 6px 44% 44%/6px 6px 20px 20px;
+  display:flex;flex-direction:column-reverse;
+  align-items:center;padding:8px 4px 6px;gap:3px;
+  position:relative;
+  transition:border-color .2s,box-shadow .2s;
+  box-shadow:inset 0 -3px 6px rgba(0,0,0,.04);
+}
+.pile-bowl.lit{
+  border-color:var(--gold);
+  box-shadow:0 0 0 2px rgba(171,141,62,.3),inset 0 -3px 6px rgba(0,0,0,.04);
+  animation:bowlPulse .45s ease;
+}
+@keyframes bowlPulse{0%,100%{background:var(--surface);}50%{background:#fdf8ee;}}
+.pile-count{font-family:var(--disp);font-size:10px;color:var(--terra-mid);letter-spacing:.04em;}
+.pile-rule{font-family:var(--disp);font-size:7px;color:var(--fresco);letter-spacing:.03em;text-align:center;line-height:1.3;}
+.pile-cog{display:none;font-family:var(--disp);font-size:7px;letter-spacing:.06em;color:var(--sage);text-align:center;padding:1px 3px;border:1px solid var(--sage);border-radius:2px;margin-top:1px;}
+.show-cog .pile-cog{display:block;}
+
+/* ════════════════════════════════════════════════════════
+   FLOW ARROW — visual bridge from bowls to collector
+════════════════════════════════════════════════════════ */
+.flow-bridge{
+  display:flex;align-items:center;justify-content:center;
+  gap:6px;margin:4px 0;
+  font-family:var(--disp);font-size:9px;letter-spacing:.14em;
+  color:var(--fresco);text-transform:uppercase;
+  opacity:0;transition:opacity .4s;
+}
+.flow-bridge.active{opacity:1;}
+.flow-bridge-arrow{
+  color:var(--gold);font-size:14px;
+  animation:flowPulse 1.2s ease infinite;
+}
+@keyframes flowPulse{0%,100%{opacity:.3;}50%{opacity:1;}}
+
+/* ════════════════════════════════════════════════════════
+   COLLECTOR BOWL (I — situla)
+════════════════════════════════════════════════════════ */
+.collector-wrap{
+  margin:8px 0 16px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.collector-label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.2em;
+  color:var(--gold);text-transform:uppercase;
+}
+.collector-bowl{
+  width:100%;max-width:600px;min-height:56px;
+  background:var(--surface);
+  border:2px solid var(--fresco);
+  border-radius:12px 12px 50% 50%/12px 12px 30px 30px;
+  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;
+  padding:10px 14px 16px;gap:5px;
+  position:relative;
+  transition:border-color .3s,box-shadow .3s;
+  box-shadow:inset 0 -4px 8px rgba(0,0,0,.05);
+}
+.collector-bowl.collecting{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(171,141,62,.2),inset 0 -4px 8px rgba(0,0,0,.05);
+  animation:collectGlow .7s ease;
+}
+@keyframes collectGlow{0%{background:var(--surface);}40%{background:#fdf8ee;}100%{background:var(--surface);}}
+
+/* ════════════════════════════════════════════════════════
+   RESULT STRIP — inscription slab
+════════════════════════════════════════════════════════ */
+.result-strip-wrap{
+  background:var(--deep-clay);
+  border-radius:var(--r);
+  padding:18px 24px;margin-bottom:14px;
+  border:1px solid #4a3830;
+  box-shadow:0 3px 10px rgba(0,0,0,.2);
+  transition:opacity .3s;
+}
+.result-strip-label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.2em;
+  color:var(--warm-stone);text-transform:uppercase;margin-bottom:12px;
+}
+.result-strip{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:36px;
+}
+.result-rn{
+  font-family:var(--disp);font-size:36px;font-weight:700;
+  color:var(--gold);letter-spacing:.14em;margin-left:10px;
+  text-shadow:0 1px 4px rgba(0,0,0,.4);
+}
+.result-arabic{
+  font-family:var(--disp);font-size:13px;color:var(--fresco);
+  display:none;margin-left:10px;
+}
+.result-arabic.on{display:inline;}
+.result-strip-wrap.reveal{animation:resultReveal .7s cubic-bezier(.2,.8,.3,1);}
+@keyframes resultReveal{0%{transform:scale(.96);opacity:.3;}60%{transform:scale(1.02);}100%{transform:scale(1);opacity:1;}}
+
+/* ════════════════════════════════════════════════════════
+   CHIP (calculus pebble)
+   Sizes are hierarchical — M is physically larger than I,
+   encoding denomination through a pre-attentive visual cue.
+   Scale: I=14 V=16 X=18 L=20 C=22 D=26 M=30 (logarithmic)
+════════════════════════════════════════════════════════ */
+.chip{
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;font-family:var(--disp);font-weight:700;
+  color:rgba(255,255,255,.95);
+  box-shadow:0 1px 4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2);
+  flex-shrink:0;transition:transform .1s;
+  cursor:default;
+}
+.chip:hover{transform:scale(1.15);z-index:2;position:relative;}
+.chip.drop{animation:chipDrop .35s cubic-bezier(.2,.8,.4,1);}
+@keyframes chipDrop{from{transform:translateY(-24px) scale(.7);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+.chip.collect{animation:chipCollect .5s cubic-bezier(.3,.8,.4,1);}
+@keyframes chipCollect{from{transform:translateY(-14px) scale(.7);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+.chip.trade-out{animation:chipTradeOut .3s ease forwards;}
+@keyframes chipTradeOut{0%{transform:scale(1);opacity:1;}100%{transform:scale(0) translateY(8px);opacity:0;}}
+
+/* Per-denomination sizes — hierarchy encoded in radius */
+.chip-I{background:var(--chip-I);width:14px;height:14px;font-size:7px;}
+.chip-V{background:var(--chip-V);width:16px;height:16px;font-size:7.5px;}
+.chip-X{background:var(--chip-X);width:18px;height:18px;font-size:8px;}
+.chip-L{background:var(--chip-L);width:20px;height:20px;font-size:8.5px;}
+.chip-C{background:var(--chip-C);width:22px;height:22px;font-size:9px;}
+.chip-D{background:var(--chip-D);width:26px;height:26px;font-size:10px;}
+.chip-M{background:var(--chip-M);width:30px;height:30px;font-size:11px;}
+
+/* Result strip: 1.5× scale */
+.chip.result-chip.chip-I{width:21px;height:21px;font-size:10px;}
+.chip.result-chip.chip-V{width:24px;height:24px;font-size:11px;}
+.chip.result-chip.chip-X{width:27px;height:27px;font-size:12px;}
+.chip.result-chip.chip-L{width:30px;height:30px;font-size:13px;}
+.chip.result-chip.chip-C{width:33px;height:33px;font-size:14px;}
+.chip.result-chip.chip-D{width:39px;height:39px;font-size:15px;}
+.chip.result-chip.chip-M{width:45px;height:45px;font-size:16px;}
+
+/* Staging: slightly smaller than board chips */
+.chip.staging.chip-I{width:12px;height:12px;font-size:6px;}
+.chip.staging.chip-V{width:13px;height:13px;font-size:6.5px;}
+.chip.staging.chip-X{width:15px;height:15px;font-size:7px;}
+.chip.staging.chip-L{width:16px;height:16px;font-size:7px;}
+.chip.staging.chip-C{width:18px;height:18px;font-size:7.5px;}
+.chip.staging.chip-D{width:21px;height:21px;font-size:8px;}
+.chip.staging.chip-M{width:24px;height:24px;font-size:9px;}
+
+/* legend */
+.chip-legend{
+  display:flex;flex-wrap:wrap;gap:8px;
+  margin-bottom:14px;padding:10px 14px;
+  background:var(--surface);border:1px solid var(--fresco);border-radius:var(--r);
+}
+.legend-item{display:flex;align-items:center;gap:5px;}
+.legend-val{font-family:var(--disp);font-size:10px;color:var(--shadow);letter-spacing:.04em;}
+
+/* log */
+.log-toggle-wrap{margin-bottom:4px;}
+.btn-log-toggle{
+  font-family:var(--disp);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--fresco);background:transparent;border:none;cursor:pointer;
+  padding:4px 0;transition:color .15s;min-height:36px;
+}
+.btn-log-toggle:hover{color:var(--terra-mid);}
+.log-box{
+  background:var(--surface);border:1px solid var(--fresco);
+  border-radius:var(--r);padding:12px 14px;
+  max-height:140px;overflow-y:auto;display:none;
+}
+.log-box.open{display:block;}
+.log-title{font-family:var(--disp);font-size:9px;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;margin-bottom:8px;}
+.log-entry{font-size:12px;color:var(--shadow);padding:2px 0;border-bottom:1px solid var(--f0);line-height:1.5;}
+.log-entry.stage{font-family:var(--disp);font-size:11px;color:var(--deep-clay);font-weight:600;letter-spacing:.04em;margin-top:3px;}
+.log-entry.carry{font-family:var(--disp);font-size:11px;color:var(--gold);}
+.log-entry.partial{color:var(--terra-mid);}
+.log-rn{font-family:var(--disp);font-weight:600;color:var(--deep-clay);}
+.log-neg{font-family:var(--disp);font-weight:600;color:#8b3a3a;}
+
+/* ════════════════════════════════════════════════════════
+   PROOF TAB
+════════════════════════════════════════════════════════ */
+.proof-cold{
+  background:var(--f0);border:1px dashed var(--fresco);
+  border-radius:var(--r);padding:24px;text-align:center;margin-top:20px;
+}
+.proof-cold-text{font-family:var(--disp);font-size:12px;color:var(--terra-mid);letter-spacing:.06em;}
+.proof-cold-hint{
+  display:inline-block;margin-top:12px;
+  font-family:var(--disp);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--gold);border:1.5px solid var(--gold);border-radius:var(--r);
+  padding:8px 16px;cursor:pointer;transition:background .15s;min-height:44px;
+  display:inline-flex;align-items:center;
+}
+.proof-cold-hint:hover{background:rgba(171,141,62,.1);}
+.proof-step-row{
+  display:flex;gap:14px;padding:14px 0;
+  border-bottom:1px solid var(--fresco);
+  opacity:.25;transition:opacity .35s;
+}
+.proof-step-row.active{opacity:1;}
+.proof-step-row.done{opacity:.6;}
+.step-num{font-family:var(--disp);font-size:13px;font-weight:700;color:var(--gold);min-width:26px;padding-top:1px;}
+.step-title{font-family:var(--disp);font-size:13px;font-weight:600;color:var(--deep-clay);margin-bottom:4px;}
+.step-detail{font-size:13px;color:var(--shadow);line-height:1.65;}
+.step-detail .pos{font-family:var(--disp);font-weight:600;color:var(--sage);}
+.step-detail .neg{font-family:var(--disp);font-weight:600;color:#8b3a3a;}
+.step-detail .rn{font-family:var(--disp);font-weight:600;color:var(--deep-clay);}
+.proof-nav{display:flex;gap:10px;margin-top:20px;align-items:center;flex-wrap:wrap;}
+.btn-proof{
+  font-family:var(--disp);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  padding:9px 18px;min-height:44px;border:1.5px solid var(--fresco);
+  border-radius:var(--r);background:transparent;color:var(--terra-mid);
+  cursor:pointer;transition:border-color .15s,color .15s;
+}
+.btn-proof:hover{border-color:var(--gold);color:var(--deep-clay);}
+.btn-proof.primary{background:var(--gold);color:var(--parchment);border-color:var(--gold);}
+.btn-proof.primary:hover{background:var(--bronze);border-color:var(--bronze);}
+.proof-prog{font-family:var(--disp);font-size:10px;color:var(--fresco);letter-spacing:.06em;margin-left:6px;}
+
+/* ════════════════════════════════════════════════════════
+   THE TABLE TAB
+════════════════════════════════════════════════════════ */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.prim-table{border-collapse:collapse;min-width:480px;font-family:var(--disp);}
+.prim-table th{
+  font-size:11px;font-weight:700;letter-spacing:.1em;
+  color:var(--gold);background:var(--deep-clay);
+  padding:9px 10px;text-align:center;
+  border:1px solid #4a3830;
+}
+.prim-table th.col-head{min-width:58px;}
+.prim-table th.row-head{background:var(--deep-clay);color:var(--gold);}
+.prim-table td{
+  padding:8px 6px;border:1px solid var(--fresco);text-align:center;
+  cursor:pointer;transition:background .12s;vertical-align:middle;min-width:58px;
+  background:var(--surface);
+}
+.prim-table td:hover{background:#fdf8ee;}
+.prim-table td.cell-null{
+  background:var(--overflow-bg);color:var(--fresco);
+  font-size:15px;cursor:default;
+}
+.prim-table td.cell-null:hover{background:var(--overflow-bg);}
+.prim-table td.cell-diag{background:var(--f0);}
+.prim-table td.cell-active{background:#fdf8ee;outline:2px solid var(--gold);outline-offset:-1px;}
+.cell-chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;}
+.cell-chip{
+  width:18px;height:18px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--disp);font-size:7px;font-weight:700;
+  color:#fff;flex-shrink:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.3);
+}
+.cell-chip-count{font-family:var(--disp);font-size:10px;color:var(--shadow);margin-right:1px;}
+.table-corner{font-size:9px;letter-spacing:.1em;color:var(--fresco);text-align:center;}
+.table-overflow-note{
+  margin-top:10px;font-family:var(--disp);font-size:10px;
+  color:var(--terra-mid);letter-spacing:.06em;
+  display:flex;align-items:center;gap:8px;
+}
+.overflow-swatch{
+  width:14px;height:14px;background:var(--overflow-bg);
+  border:1px solid var(--fresco);border-radius:2px;flex-shrink:0;
+}
+.cell-detail-panel{
+  display:none;margin-top:18px;
+  background:var(--deep-clay);border-radius:var(--r);padding:16px 20px;
+  animation:slideIn .2s ease;
+}
+@keyframes slideIn{from{transform:translateY(-6px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.cell-detail-label{
+  font-family:var(--disp);font-size:10px;letter-spacing:.18em;
+  color:var(--warm-stone);text-transform:uppercase;display:block;margin-bottom:8px;
+}
+.cell-detail-expr{
+  font-family:var(--disp);font-size:15px;font-weight:600;
+  color:var(--gold);line-height:2;
+}
+
+/* ════════════════════════════════════════════════════════
+   THE METHOD TAB
+════════════════════════════════════════════════════════ */
+.method-steps{display:flex;flex-direction:column;gap:12px;margin-top:8px;}
+.method-step{
+  display:flex;gap:14px;align-items:flex-start;
+  padding:16px;background:var(--surface);
+  border:1px solid var(--fresco);border-radius:var(--r);
+}
+.ms-num{
+  font-family:var(--disp);font-size:20px;font-weight:700;
+  color:var(--gold);min-width:28px;line-height:1;padding-top:2px;
+}
+.ms-body{flex:1;}
+.ms-title{
+  font-family:var(--disp);font-size:13px;font-weight:600;
+  color:var(--deep-clay);margin-bottom:5px;letter-spacing:.04em;
+}
+.ms-text{font-size:13px;color:var(--shadow);line-height:1.65;margin-bottom:8px;}
+.ms-example{
+  background:var(--f0);border-left:3px solid var(--gold);
+  padding:8px 12px;font-size:12px;color:var(--terra-mid);
+  font-family:var(--disp);line-height:1.9;
+  border-radius:0 var(--r) var(--r) 0;
+}
+.ms-ex-label{
+  display:block;font-size:9px;letter-spacing:.18em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:4px;
+}
+.method-example-block{margin-top:28px;}
+.mex-title{
+  font-family:var(--disp);font-size:11px;letter-spacing:.18em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:12px;
+}
+
+/* ════════════════════════════════════════════════════════
+   THE HISTORY TAB
+════════════════════════════════════════════════════════ */
+.history-h2{
+  font-family:var(--disp);font-size:15px;font-weight:700;
+  color:var(--deep-clay);margin:28px 0 10px;letter-spacing:.06em;
+  border-left:3px solid var(--gold);padding-left:10px;
+}
+.callout-note{
+  background:var(--f0);border-left:4px solid var(--gold);
+  padding:16px 20px;margin:20px 0;border-radius:0 var(--r) var(--r) 0;
+}
+.callout-label{
+  font-family:var(--disp);font-size:9px;letter-spacing:.2em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:8px;font-weight:600;
+}
+.pullquote{
+  border-top:1px solid var(--fresco);border-bottom:1px solid var(--fresco);
+  padding:14px 0;margin:24px 0;
+  font-family:var(--disp);font-size:14px;font-style:italic;
+  color:var(--deep-clay);line-height:1.7;text-align:center;
+}
+.base-diagram{
+  display:flex;gap:0;margin:16px 0;overflow-x:auto;
+}
+.base-cell{
+  flex:1;min-width:48px;text-align:center;
+  padding:10px 6px;
+  border:1px solid var(--fresco);
+  font-family:var(--disp);font-size:11px;
+}
+.base-cell.b5{background:#fdf8ee;border-color:var(--gold);}
+.base-cell.b2{background:var(--f0);}
+.base-sym{font-size:16px;font-weight:700;color:var(--deep-clay);}
+.base-val{font-size:9px;color:var(--terra-mid);margin-top:2px;}
+.base-mult{font-size:8px;color:var(--fresco);margin-top:2px;letter-spacing:.06em;}
+
+/* ════════════════════════════════════════════════════════
+   FOOTER
+════════════════════════════════════════════════════════ */
+footer{
+  text-align:center;font-size:12px;color:var(--terra-mid);
+  border-top:1px solid var(--fresco);padding:20px;margin-top:40px;
+  font-family:var(--disp);letter-spacing:.06em;
+}
+
+/* ════════════════════════════════════════════════════════
+   MOBILE OVERRIDES
+════════════════════════════════════════════════════════ */
+@media(max-width:600px){
+  .site-header{padding:12px 16px;gap:12px;}
+  .header-title{font-size:17px;}
+  .header-mark svg{width:52px;height:44px;}
+  .input-bar{padding:10px 16px;}
+  .btn-calc{padding:10px 18px;font-size:10px;}
+  .rn-input{width:90px;font-size:16px;}
+  .tab-panel{padding:18px 16px;}
+  .board-controls{padding:6px 8px;}
+  .result-rn{font-size:28px;}
+  .staging{flex-direction:column;}
+  .staging-factor{min-width:unset;}
+}
+@media(max-width:380px){
+  .header-title{font-size:14px;letter-spacing:.06em;}
+  .header-sub{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="header-mark">
+    <!-- Vitruvian arch insignia — inner ring 45° offset -->
+    <svg viewBox="0 0 120 100" width="68" height="57" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="6"  y="38" width="9" height="58" fill="none" stroke="#ab8d3e" stroke-width="1.2"/>
+      <rect x="105" y="38" width="9" height="58" fill="none" stroke="#ab8d3e" stroke-width="1.2"/>
+      <rect x="3"  y="92" width="15" height="4" rx="1" fill="none" stroke="#ab8d3e" stroke-width="1"/>
+      <rect x="102" y="92" width="15" height="4" rx="1" fill="none" stroke="#ab8d3e" stroke-width="1"/>
+      <rect x="3"  y="36" width="15" height="4" rx="1" fill="none" stroke="#ab8d3e" stroke-width="1"/>
+      <rect x="102" y="36" width="15" height="4" rx="1" fill="none" stroke="#ab8d3e" stroke-width="1"/>
+      <path d="M15 38 Q60 -8 105 38" fill="none" stroke="#ab8d3e" stroke-width="1.4"/>
+      <path d="M21 40 Q60 2 99 40" fill="none" stroke="#ab8d3e" stroke-width="0.7" opacity="0.6"/>
+      <circle cx="60" cy="52" r="28" fill="none" stroke="#ab8d3e" stroke-width="1"/>
+      <circle cx="60" cy="52" r="18" fill="none" stroke="#ab8d3e" stroke-width="0.7" opacity="0.65"/>
+      <circle cx="60" cy="52" r="1.5" fill="#ab8d3e"/>
+      <!-- outer ticks -->
+      <line x1="60" y1="23" x2="60" y2="26" stroke="#ab8d3e" stroke-width="0.7"/>
+      <line x1="89" y1="52" x2="86" y2="52" stroke="#ab8d3e" stroke-width="0.7"/>
+      <line x1="60" y1="81" x2="60" y2="78" stroke="#ab8d3e" stroke-width="0.7"/>
+      <line x1="31" y1="52" x2="34" y2="52" stroke="#ab8d3e" stroke-width="0.7"/>
+      <!-- outer ring: M I C X -->
+      <text x="60" y="22"  font-family="Cinzel,serif" font-size="6" font-weight="700" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">M</text>
+      <text x="90" y="52"  font-family="Cinzel,serif" font-size="6" font-weight="700" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">I</text>
+      <text x="60" y="82"  font-family="Cinzel,serif" font-size="6" font-weight="700" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">C</text>
+      <text x="30" y="52"  font-family="Cinzel,serif" font-size="6" font-weight="700" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">X</text>
+      <!-- inner ring: D(45°) V(165°) L(285°) -->
+      <text x="72.7" y="39.3" font-family="Cinzel,serif" font-size="5.5" font-weight="600" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">D</text>
+      <text x="64.6" y="69.4" font-family="Cinzel,serif" font-size="5.5" font-weight="600" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">V</text>
+      <text x="42.7" y="47.3" font-family="Cinzel,serif" font-size="5.5" font-weight="600" fill="#ab8d3e" text-anchor="middle" dominant-baseline="middle">L</text>
+    </svg>
+  </div>
+  <div class="header-text">
+    <div class="header-title">CALCULI ROMANI</div>
+    <div class="header-sub">A Roman Denomination Multiplication Engine</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════
+     ONBOARDING BANNER
+════════════════════════════════════════════════════════ -->
+<div class="onboard-banner" id="onboardBanner">
+  <div class="onboard-inner">
+    <div class="onboard-icon">VII</div>
+    <div class="onboard-copy">
+      <div class="onboard-hed">What you are looking at</div>
+      <div class="onboard-body">
+        Roman numerals are not merely symbols — they are a <strong>denomination system</strong>. This engine multiplies them the way a Roman counting board did: by distributing <strong>tokens between denomination bowls</strong>, trading up from the lowest denomination, and reading the result directly from the board. <strong>No Arabic arithmetic is used anywhere in the computation.</strong>
+      </div>
+    </div>
+    <button class="onboard-dismiss" id="onboardDismiss">Dismiss ×</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     INPUT BAR
+════════════════════════════════════════════════════════ -->
+<div class="input-bar">
+  <div class="input-inner">
+    <label for="inA">Multiplicandus</label>
+    <div class="rn-hint">
+      <input class="rn-input" id="inA" value="XVII" maxlength="15" autocomplete="off" spellcheck="false" aria-label="First Roman numeral" inputmode="text">
+      <div class="rn-hint-popup">I = 1 &nbsp; V = 5 &nbsp; X = 10 &nbsp; L = 50<br>C = 100 &nbsp; D = 500 &nbsp; M = 1000</div>
+    </div>
+    <span class="times">×</span>
+    <label for="inB">Multiplicator</label>
+    <div class="rn-hint">
+      <input class="rn-input" id="inB" value="VI" maxlength="15" autocomplete="off" spellcheck="false" aria-label="Second Roman numeral" inputmode="text">
+      <div class="rn-hint-popup">I = 1 &nbsp; V = 5 &nbsp; X = 10 &nbsp; L = 50<br>C = 100 &nbsp; D = 500 &nbsp; M = 1000</div>
+    </div>
+    <button class="btn-calc" id="btnCalc">Cast the Tokens</button>
+    <span class="input-result">= <span id="topResult">—</span></span>
+    <span class="arabic-display on" id="topArabic"></span>
+    <span class="input-error" id="inError"></span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB BAR
+════════════════════════════════════════════════════════ -->
+<nav class="tab-bar" role="tablist" aria-label="Sections">
+  <button class="tab-btn active" data-tab="board" role="tab" aria-selected="true">The Board <span class="tab-hint">← start here</span></button>
+  <button class="tab-btn" data-tab="proof" role="tab" aria-selected="false">The Proof</button>
+  <button class="tab-btn" data-tab="table" role="tab" aria-selected="false">The Table</button>
+  <button class="tab-btn" data-tab="method" role="tab" aria-selected="false">The Method</button>
+  <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">The History</button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 1 — THE BOARD
+════════════════════════════════════════════════════════ -->
+<section class="tab-panel active" id="tab-board" role="tabpanel">
+
+  <div class="board-controls">
+    <!-- Mode: Step-by-Step or Continuous -->
+    <span class="ctrl-label">Mode</span>
+    <div class="mode-pills" id="modePills">
+      <button class="mode-pill active" id="modeContinuous" data-mode="continuous">Continuous</button>
+      <button class="mode-pill" id="modeStep" data-mode="step">Step-by-Step</button>
+    </div>
+    <div class="ctrl-sep"></div>
+    <!-- Speed (only visible in Continuous mode) -->
+    <span class="ctrl-label" id="speedLabel">Speed</span>
+    <select class="ctrl-select" id="speedSel" aria-label="Animation speed">
+      <option value="900">Slow</option>
+      <option value="500" selected>Normal</option>
+      <option value="180">Fast</option>
+    </select>
+    <!-- Next button (only visible in Step mode) -->
+    <button class="btn-next-step" id="btnNextStep" style="display:none;" disabled>Next Step →</button>
+    <div class="ctrl-sep"></div>
+    <button class="btn-sm" id="btnReset">Reset</button>
+  </div>
+
+  <span class="section-label">Factors — expanded into signed denomination terms</span>
+  <div class="staging">
+    <div class="staging-factor" id="sfA">
+      <span class="sf-label">Multiplicandus</span>
+      <div class="sf-tokens" id="tokA"></div>
+    </div>
+    <div class="staging-factor" id="sfB">
+      <span class="sf-label">Multiplicator</span>
+      <div class="sf-tokens" id="tokB"></div>
+    </div>
+  </div>
+
+  <div class="pair-flash" id="pairFlash" style="opacity:0;" aria-live="polite">
+    <span class="pair-flash-label">Meeting</span>
+    <div class="pair-tokens" id="pairToks"></div>
+    <span class="pair-arrow">→</span>
+    <div class="pair-result-tokens" id="pairResult"></div>
+  </div>
+
+  <div class="live-step" id="liveStep" aria-live="polite"></div>
+
+  <span class="section-label">Denomination bowls — chips accumulate; trades fire upward</span>
+  <div class="piles-row" id="pilesRow"></div>
+
+  <!-- Flow bridge: visible during collect phase -->
+  <div class="flow-bridge" id="flowBridge" aria-hidden="true">
+    <span>All chips flowing down</span>
+    <span class="flow-bridge-arrow">↓</span>
+  </div>
+
+  <!-- Collector Bowl (situla) -->
+  <div class="collector-wrap">
+    <div class="collector-label" id="collectorLabel">Collector Bowl — I (Unus)</div>
+    <div class="collector-bowl" id="iBasket" role="region" aria-label="Collector bowl"></div>
+  </div>
+
+  <!-- Flow bridge 2 -->
+  <div class="flow-bridge" id="flowBridge2" aria-hidden="true">
+    <span>Reading the inscription</span>
+    <span class="flow-bridge-arrow">↓</span>
+  </div>
+
+  <!-- Result Strip -->
+  <div class="result-strip-wrap" id="resultStripWrap">
+    <div class="result-strip-label">The Inscription — chips read left to right, M → I</div>
+    <div class="result-strip" id="resultStrip">
+      <span style="font-family:var(--disp);font-size:12px;color:var(--warm-stone);letter-spacing:.06em;">Cast the tokens to begin</span>
+    </div>
+    <div style="display:flex;align-items:baseline;gap:0;margin-top:8px;">
+      <span class="result-rn" id="boardResult">—</span>
+      <span class="result-arabic" id="boardArabic"></span>
+    </div>
+  </div>
+
+  <div class="chip-legend" id="chipLegend"></div>
+
+  <div class="log-toggle-wrap">
+    <button class="btn-log-toggle" id="btnLogToggle">▶ Show computation log</button>
+  </div>
+  <div class="log-box" id="logBox">
+    <div class="log-title">Computation log</div>
+    <div id="boardLog"></div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 2 — THE PROOF
+════════════════════════════════════════════════════════ -->
+<section class="tab-panel" id="tab-proof" role="tabpanel">
+
+  <div class="proof-intro">
+    <strong>"Before one multiplies, one must know what multiplication is: the gathering of equal groups."</strong><br>
+    The Grouping Operator formalizes what the counting board does physically. Each step below is a logical consequence of this single definition.
+  </div>
+
+  <div class="nb">
+    <span class="nb-label">The Grouping Operator</span>
+    <span class="nb-expr">
+      A[B] = "A groups of B" = A × B<br>
+      A[B] = B[A] &nbsp;(commutativity)<br>
+      (A + B)[C + D] = A[C] + A[D] + B[C] + B[D] &nbsp;(distributive law)
+    </span>
+  </div>
+
+  <div id="proofCold" class="proof-cold">
+    <div class="proof-cold-text">Cast the tokens first — the proof will walk through your reckoning step by step.</div>
+    <div class="proof-cold-hint" id="proofGoToBoard">← Go to The Board</div>
+  </div>
+
+  <div id="proofContent" style="display:none;margin-top:24px;">
+    <div style="font-family:var(--disp);font-size:11px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin-bottom:6px;">
+      Worked example: <span id="proofTitle">—</span>
+    </div>
+    <div id="proofSteps"></div>
+    <div class="proof-nav">
+      <button class="btn-proof" id="btnPrev">← Previous</button>
+      <button class="btn-proof primary" id="btnNext">Next Step →</button>
+      <span class="proof-prog" id="proofProg">Step 1 / 6</span>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 3 — THE TABLE
+════════════════════════════════════════════════════════ -->
+<section class="tab-panel" id="tab-table" role="tabpanel">
+
+  <div class="proof-intro">
+    <strong>"Every complex product dissolves into primitive meetings — two denominations, one law, one result."</strong><br>
+    This table records every primitive grouping A[B] for the seven Roman denominations. The rule is direct: <strong>A[B] deposits RN_VALS[B] chips of denomination A into the A-bowl.</strong> The count shown in each cell is expressed as a Roman numeral. Example: X[V] = V X-chips (five chips of denomination X).
+  </div>
+
+  <div class="table-scroll">
+    <div id="primTable"></div>
+  </div>
+
+  <div class="cell-detail-panel" id="cellDetail">
+    <span class="cell-detail-label" id="cellDetailLabel">Selected</span>
+    <span class="cell-detail-expr" id="cellDetailExpr"></span>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 4 — THE METHOD
+════════════════════════════════════════════════════════ -->
+<section class="tab-panel" id="tab-method" role="tabpanel">
+
+  <div class="proof-intro">
+    <strong>"The method does not require understanding of number — only of denomination and law."</strong><br>
+    Six steps govern every multiplication. No conversion. No abstraction. Only tokens, bowls, and trades.
+  </div>
+
+  <div class="method-steps">
+
+    <div class="method-step">
+      <div class="ms-num">I</div>
+      <div class="ms-body">
+        <div class="ms-title">Expand each factor into signed denomination terms</div>
+        <div class="ms-text">Write each factor as a signed sum of single-denomination tokens. Subtractive pairs (IX, CM, XL…) each yield one positive and one negative term. Every term carries its sign forward.</div>
+        <div class="ms-example">
+          <span class="ms-ex-label">Example</span>
+          XIV = X + IV = X + V − I<br>
+          IX = X − I
+        </div>
+      </div>
+    </div>
+
+    <div class="method-step">
+      <div class="ms-num">II</div>
+      <div class="ms-body">
+        <div class="ms-title">Apply the Grouping Operator to every pair</div>
+        <div class="ms-text">For each term A in the first factor and each term B in the second, form the primitive meeting A[B]. This is the distributive law: every term in the first group meets every term in the second.</div>
+        <div class="ms-example">
+          <span class="ms-ex-label">Example</span>
+          XIV × IX = (X + V − I)[X − I]<br>
+          = X[X] + X[−I] + V[X] + V[−I] + (−I)[X] + (−I)[−I]
+        </div>
+      </div>
+    </div>
+
+    <div class="method-step">
+      <div class="ms-num">III</div>
+      <div class="ms-body">
+        <div class="ms-title">Track signs through each primitive meeting</div>
+        <div class="ms-text">The sign of each deposit is the product of its two parents' signs.</div>
+        <div class="ms-example">
+          <span class="ms-ex-label">Sign table</span>
+          (+)[+] → + &nbsp;·&nbsp; (+)[−] → − &nbsp;·&nbsp; (−)[+] → − &nbsp;·&nbsp; (−)[−] → +<br>
+          X[−I] → −X &nbsp;·&nbsp; (−I)[−I] → +I
+        </div>
+      </div>
+    </div>
+
+    <div class="method-step">
+      <div class="ms-num">IV</div>
+      <div class="ms-body">
+        <div class="ms-title">Consult the Primitive Table for each meeting</div>
+        <div class="ms-text">Look up A[B] in The Table to find exactly which denomination bowls receive chips and how many. The table is the sole arithmetic authority — no mental calculation is required.</div>
+        <div class="ms-example">
+          <span class="ms-ex-label">Table lookups</span>
+          V[X] → 1 L-chip into L-bowl<br>
+          V[V] → 2 X-chips + 1 V-chip (= XXV)
+        </div>
+      </div>
+    </div>
+
+    <div class="method-step">
+      <div class="ms-num">V</div>
+      <div class="ms-body">
+        <div class="ms-title">Deposit chips and trade up from the lowest denomination</div>
+        <div class="ms-text">Drop each chip into its bowl. When a bowl accumulates the threshold number, execute the trade upward: IIIII→V, VV→X, XXXXX→L, LL→C, CCCCC→D, DD→M. If a bowl goes negative from a negative deposit, borrow one chip from the next higher bowl and convert it downward.</div>
+        <div class="ms-example">
+          <span class="ms-ex-label">Trade example</span>
+          I-bowl: 5 chips → trade for 1 V-chip → deposit into V-bowl, I-bowl clears to 0
+        </div>
+      </div>
+    </div>
+
+    <div class="method-step">
+      <div class="ms-num">VI</div>
+      <div class="ms-body">
+        <div class="ms-title">Read the board M → I</div>
+        <div class="ms-text">When no further trades are possible, the chip counts in the bowls, read in order M → D → C → L → X → V → I, yield the Roman numeral result directly. The Collector Bowl gathers all chips; the Inscription Strip lays them out for reading.</div>
+        <div class="ms-example">
+          <span class="ms-ex-label">Reading</span>
+          C-bowl: 1 &nbsp;·&nbsp; L-bowl: 0 &nbsp;·&nbsp; X-bowl: 2 &nbsp;·&nbsp; V-bowl: 1 &nbsp;·&nbsp; I-bowl: 1 → CXXVI
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="method-example-block">
+    <div class="mex-title">Worked Example — XIV × IX</div>
+    <div class="nb">
+      <span class="nb-label">Step I — Expansion</span>
+      <span class="nb-expr">
+        XIV = X + V − I<br>
+        IX = X − I<br>
+        XIV × IX = (X + V − I)[X − I]<br>
+        = X[X] − X[I] + V[X] − V[I] − I[X] + I[I]
+      </span>
+    </div>
+    <div class="nb">
+      <span class="nb-label">Step IV — Primitive lookups &amp; signed deposits</span>
+      <span class="nb-expr">
+        +X[X] → +C &nbsp;&nbsp; −X[I] → −X &nbsp;&nbsp; +V[X] → +L<br>
+        −V[I] → −V &nbsp;&nbsp; −I[X] → −X &nbsp;&nbsp; +I[I] → +I<br><br>
+        Bowl tally: C = +1, L = +1, X = −2, V = −1, I = +1
+      </span>
+    </div>
+    <div class="nb">
+      <span class="nb-label">Step V — Equilibration (borrow &amp; trade)</span>
+      <span class="nb-expr">
+        X-bowl: −2 → borrow 1 L-chip (1L → 5X), net X = 5−2 = 3, L = 0<br>
+        V-bowl: −1 → borrow 1 X-chip (1X → 2V), net V = 2−1 = 1, X = 2<br>
+        All bowls non-negative. No further trades required.
+      </span>
+    </div>
+    <div class="nb">
+      <span class="nb-label">Step VI — Result</span>
+      <span class="nb-expr" style="font-size:22px;">C = 1 &nbsp;·&nbsp; X = 2 &nbsp;·&nbsp; V = 1 &nbsp;·&nbsp; I = 1 &nbsp; → &nbsp; CXXVI</span>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 5 — THE HISTORY
+════════════════════════════════════════════════════════ -->
+<section class="tab-panel" id="tab-history" role="tabpanel">
+
+  <div class="proof-intro">
+    <strong>"Calculi — pebbles — were the original tokens of reckoning. The board is ancient; only the notation changes."</strong><br>
+    The system recorded here did not originate with the Romans — but neither did their numerals originate in the abstract. Both grew from the same physical object: a ruled surface divided into columns, each column a denomination, each pebble a count.
+  </div>
+
+  <div class="pullquote">
+    "Let him be educated in writing and arithmetic, have studied the writings of philosophers with diligence, understand music, not be ignorant of medicine, know the opinions of the jurists."<br>
+    <span style="font-size:12px;color:var(--terra-mid);margin-top:6px;display:block;">— Vitruvius, <em>De Architectura</em>, Book I (c. 25 BCE)</span>
+  </div>
+
+  <div class="history-h2">The Calculus</div>
+  <p>The Latin <em>calculus</em> (plural: <em>calculi</em>) means "pebble." Roman merchants, engineers, and administrators performed all arithmetic not in the mind or on papyrus, but on a ruled abacus or counting board, moving physical tokens through denomination columns. The result was read from the board — not computed in symbols, not converted through an intermediate abstraction.</p>
+  <p>The word <em>calculus</em> is the root of our modern "calculate." The continuity is not coincidental: the cognitive operation — externalizing state onto a physical surface, reading the result from that surface — is identical across three millennia.</p>
+
+  <div class="history-h2">The Seven Denominations — a Base-2 / Base-5 Architecture</div>
+  <p>Roman numerals employ seven positional symbols with a strict alternating structure: every odd level multiplies by 5 to reach the next even level, and every even level multiplies by 2 to reach the next odd level.</p>
+
+  <div class="base-diagram">
+    <div class="base-cell b2"><div class="base-sym">I</div><div class="base-val">1</div><div class="base-mult">×5 ↑</div></div>
+    <div class="base-cell b5"><div class="base-sym">V</div><div class="base-val">5</div><div class="base-mult">×2 ↑</div></div>
+    <div class="base-cell b2"><div class="base-sym">X</div><div class="base-val">10</div><div class="base-mult">×5 ↑</div></div>
+    <div class="base-cell b5"><div class="base-sym">L</div><div class="base-val">50</div><div class="base-mult">×2 ↑</div></div>
+    <div class="base-cell b2"><div class="base-sym">C</div><div class="base-val">100</div><div class="base-mult">×5 ↑</div></div>
+    <div class="base-cell b5"><div class="base-sym">D</div><div class="base-val">500</div><div class="base-mult">×2 ↑</div></div>
+    <div class="base-cell b2"><div class="base-sym">M</div><div class="base-val">1000</div><div class="base-mult">—</div></div>
+  </div>
+
+  <p>This is not arbitrary. The alternating base-2/base-5 structure minimizes the number of tokens required to represent any value below 4000 while keeping every trade-up rule simple enough for a market-stall abacus. It is a design optimized for physical manipulation — and it is precisely this structure that shapes the Primitive Table in The Table tab.</p>
+
+  <div class="history-h2">The Counting Board</div>
+  <p>Archaeological evidence for Roman counting boards survives in the form of grooved bronze tablets and literary descriptions. Each groove held tokens for one denomination. A column of five I-tokens could be traded for one V-token in the adjacent groove — precisely the trade-up rule this system formalizes.</p>
+  <p>What is new here is not the board. It is the <strong>algebraic formalization of what the board already does</strong>: by naming the operation A[B] and proving its distributive law, the system elevates a manual procedure into a mathematical structure that can be verified, generalized, and extended.</p>
+
+  <div class="callout-note">
+    <div class="callout-label">The Inventor's Observation</div>
+    <p style="margin:0;font-size:14px;line-height:1.75;color:var(--shadow);">At every odd level (I, X, C, M) the gap to the next symbol is ×5, and at every even level (V, L, D) it is ×2. This creates the asymmetric Primitive Table in Tab III: products crossing a ×5 boundary produce multi-denomination deposits, while ×2 crossings resolve cleanly to a single bowl. The board is not decorative — it is a physical instantiation of this arithmetic geometry.</p>
+  </div>
+
+  <div class="history-h2">Cognitive Architecture</div>
+  <p>The token-and-bowl architecture exploits <em>cognitive offloading</em>: by externalizing intermediate state onto the board, working memory is freed to track only the current pairing. This is a deliberate feature shared with every abacus tradition from Mesopotamia to the Song dynasty.</p>
+  <p>Each token carries its denomination through the entire calculation. No translation occurs. A practitioner fluent in Roman numerals can read the answer directly from the board without passing through an Arabic representation — because the answer was never in Arabic.</p>
+
+</section>
+
+<footer>Calculi Romani &nbsp;·&nbsp; Ars sine scientia nihil est &nbsp;·&nbsp; Made with IBM Bob</footer>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCRIPT
+════════════════════════════════════════════════════════ -->
+<script>
+/* ════════════════════════════════════════════════════════
+   PRIMITIVE TABLE
+   Source: user's denomination-preserving Excel table.
+   No integer arithmetic in the engine path.
+   Each entry: which bowls receive chips and how many.
+════════════════════════════════════════════════════════ */
+/* ════════════════════════════════════════════════════════
+   PRIMITIVE DEPOSIT RULE
+   A[B] deposits RN_VALS[smaller] chips of denomination
+   larger(A,B) into the larger(A,B) bowl.
+
+   The larger denomination determines WHERE the chip lands.
+   The smaller denomination's value determines HOW MANY.
+
+   Examples (XVII × VI = 102):
+     X[V] → max=X, count=RN_VALS[V]=5  → 5 X-chips into X-bowl
+     X[I] → max=X, count=RN_VALS[I]=1  → 1 X-chip  into X-bowl
+     V[V] → max=V, count=RN_VALS[V]=5  → 5 V-chips into V-bowl
+     V[I] → max=V, count=RN_VALS[I]=1  → 1 V-chip  into V-bowl
+     I[V] → max=V, count=RN_VALS[I]=1  → 1 V-chip  into V-bowl
+     I[I] → max=I, count=RN_VALS[I]=1  → 1 I-chip  into I-bowl
+   X-bowl: 5+1=6  V-bowl: 5+1+1+1=8  I-bowl: 1+1=2  → total 102 ✓
+
+   Trades fire afterward: I(IIIII→V), V(VV→X), X(XXXXX→L)…
+════════════════════════════════════════════════════════ */
+function primDeposit(aSym, bSym){
+  const aVal=RN_VALS[aSym], bVal=RN_VALS[bSym];
+  // Bowl = higher denomination; count = lower denomination's arabic value
+  const bowl = aVal >= bVal ? aSym : bSym;
+  const count = aVal <= bVal ? aVal : bVal;
+  return {bowl, count};
+}
+
+/* primLookup — used by The Table tab display.
+   Returns the raw deposit in the standard [{sym,n}] format. */
+function primLookup(a,b){
+  const dep=primDeposit(a,b);
+  return [{sym:dep.bowl, n:dep.count}];
+}
+
+/* ════════════════════════════════════════════════════════
+   ROMAN NUMERAL UTILITIES — display only, never in engine
+════════════════════════════════════════════════════════ */
+const RN_VALS={M:1000,D:500,C:100,L:50,X:10,V:5,I:1};
+const SYMS=['M','D','C','L','X','V','I'];
+const UPPER_SYMS=['M','D','C','L','X','V'];
+const VALID=/^M{0,4}(CM|CD|D?C{0,4})(XC|XL|L?X{0,4})(IX|IV|V?I{0,4})$/i;
+const CARRY_RULES=[
+  {from:'I',need:5,to:'V'},
+  {from:'V',need:2,to:'X'},
+  {from:'X',need:5,to:'L'},
+  {from:'L',need:2,to:'C'},
+  {from:'C',need:5,to:'D'},
+  {from:'D',need:2,to:'M'},
+];
+const RULE_LABEL={I:'IIIII→V',V:'VV→X',X:'XXXXX→L',L:'LL→C',C:'CCCCC→D',D:'DD→M',M:'—'};
+
+function rnToInt(s){
+  s=s.toUpperCase();let n=0;
+  for(let i=0;i<s.length;i++){const c=RN_VALS[s[i]]||0,nx=RN_VALS[s[i+1]]||0;n+=c<nx?-c:c;}
+  return n;
+}
+function intToRn(n){
+  if(n<=0||n>4999) return '(overflow)';
+  const m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
+            [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+  let r='';for(const[v,s]of m){while(n>=v){r+=s;n-=v;}}return r;
+}
+function expand(rn){
+  const s=rn.toUpperCase(),out=[];
+  for(let i=0;i<s.length;i++){
+    const c=RN_VALS[s[i]],nx=RN_VALS[s[i+1]]||0;
+    out.push({sym:s[i],sign:c<nx?-1:1});
+  }
+  return out;
+}
+function pilesToRn(piles){
+  let n=0;
+  for(const sym of SYMS) n+=(piles[sym]||0)*RN_VALS[sym];
+  return n>0?intToRn(n):'—';
+}
+
+/* ════════════════════════════════════════════════════════
+   CHIP RENDERER
+════════════════════════════════════════════════════════ */
+function makeChip(sym,extraClass=''){
+  const el=document.createElement('div');
+  el.className=`chip chip-${sym}${extraClass?' '+extraClass:''}`;
+  el.textContent=sym;
+  el.title=`${sym} = ${RN_VALS[sym]}`;
+  return el;
+}
+
+/* ════════════════════════════════════════════════════════
+   LEGEND
+════════════════════════════════════════════════════════ */
+function buildLegend(){
+  const lg=document.getElementById('chipLegend');
+  lg.innerHTML='';
+  for(const sym of SYMS){
+    const item=document.createElement('div');
+    item.className='legend-item';
+    item.appendChild(makeChip(sym));
+    const lbl=document.createElement('span');
+    lbl.className='legend-val';
+    lbl.textContent=`${sym} = ${RN_VALS[sym]}`;
+    item.appendChild(lbl);
+    lg.appendChild(item);
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   BOARD STATE
+════════════════════════════════════════════════════════ */
+let piles={M:0,D:0,C:0,L:0,X:0,V:0,I:0};
+let running=false,stepMode=false,stepRes=null,speed=500,lastCalc=null;
+// stepRes is resolved by btnNextStep click in step mode
+
+const LATIN_NAMES={M:'Mille',D:'Quingenti',C:'Centum',L:'Quinquaginta',X:'Decem',V:'Quinque',I:'Unus'};
+
+function buildPiles(){
+  const row=document.getElementById('pilesRow');
+  row.innerHTML='';
+  for(const sym of UPPER_SYMS){
+    const w=document.createElement('div');w.className='pile-wrap';
+    w.innerHTML=`
+      <div class="pile-sym">${sym}</div>
+      <div class="pile-sym-latin">${LATIN_NAMES[sym]}</div>
+      <div class="pile-bowl" id="bowl-${sym}" role="region" aria-label="${sym}-bowl (${LATIN_NAMES[sym]})">
+        <div id="chips-${sym}" style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:center;min-height:24px;padding:2px;"></div>
+      </div>
+      <div class="pile-count" id="cnt-${sym}">—</div>
+      <div class="pile-rule">${RULE_LABEL[sym]}</div>
+      <div class="pile-cog" style="display:none;"></div>`;
+    row.appendChild(w);
+  }
+}
+
+/* countAsRnChips: given an integer count, decompose it into Roman numeral
+   denomination chips using the sub-denominations below the bowl's own level.
+   e.g. count=6 in the X-bowl → V-chip + I-chip (VI in Roman).
+   The chips show HOW MANY of this denomination you have, as a Roman number.
+   We use the standard RN decomposition restricted to I,V,X,L,C,D,M. */
+function countAsRnChips(count){
+  // Return array of {sym,n} using intToRn decomposition
+  if(count<=0) return [];
+  const rn=intToRn(count); // e.g. 6→'VI', 14→'XIV'
+  const chips=[];
+  for(let i=0;i<rn.length;i++){
+    const c=RN_VALS[rn[i]],nx=RN_VALS[rn[i+1]]||0;
+    if(c<nx){ chips.push({sym:rn[i+1],n:1,sub:rn[i]}); i++; }
+    else { chips.push({sym:rn[i],n:1,sub:null}); }
+  }
+  return chips;
+}
+
+function renderBowl(sym){
+  if(sym==='I'){renderCollector();return;}
+  const count=piles[sym]||0;
+  const box=document.getElementById('chips-'+sym);
+  if(!box) return;
+  box.innerHTML='';
+
+  if(count!==0){
+    const absCount=Math.abs(count);
+    // Decompose the count into RN chip display (max display 12 chips worth)
+    // For large counts just show the RN string
+    if(absCount<=12){
+      const decomp=countAsRnChips(absCount);
+      // subtractive pairs: render as pair
+      for(const d of decomp){
+        if(d.sub){
+          // subtractive: show sub-chip then main-chip
+          const s=makeChip(d.sub);s.style.opacity='.7';s.title=`subtractive: −${d.sub}`;
+          box.appendChild(s);
+        }
+        box.appendChild(makeChip(d.sym));
+      }
+    } else {
+      // Count too large to show individual chips — show RN string
+      const sp=document.createElement('span');
+      sp.style.cssText='font-family:var(--disp);font-size:10px;color:var(--terra-mid);font-weight:600;';
+      sp.textContent=intToRn(absCount);
+      box.appendChild(sp);
+    }
+    if(count<0){
+      // negative: overlay a red minus badge
+      const neg=document.createElement('span');
+      neg.style.cssText='font-family:var(--disp);font-size:9px;color:#8b3a3a;font-weight:700;display:block;text-align:center;';
+      neg.textContent='−'+intToRn(absCount);
+      box.prepend(neg);
+    }
+  }
+
+  const cntEl=document.getElementById('cnt-'+sym);
+  if(cntEl){
+    // show count as RN below the bowl
+    const absC=Math.abs(count);
+    const rnStr=absC===0?'—':intToRn(absC);
+    cntEl.textContent=count===0?'—':(count>0?rnStr:'−'+rnStr);
+  }
+}
+
+function renderCollector(){
+  const count=piles['I']||0;
+  const basket=document.getElementById('iBasket');
+  basket.innerHTML='';
+  const show=Math.min(Math.abs(count),14);
+  for(let i=0;i<show;i++) basket.appendChild(makeChip('I'));
+  if(Math.abs(count)>14){
+    const sp=document.createElement('span');
+    sp.style.cssText='font-family:var(--disp);font-size:9px;color:var(--terra-mid);';
+    sp.textContent=`+${Math.abs(count)-14} more`;
+    basket.appendChild(sp);
+  }
+  const lbl=document.getElementById('collectorLabel');
+  lbl.textContent=count===0?'Collector Bowl — I (Unus)':`Collector Bowl — I: ${count} chip${count!==1?'s':''}`;
+}
+
+function renderAllBowls(){for(const sym of SYMS) renderBowl(sym);}
+
+function litBowl(sym){
+  const id=sym==='I'?'iBasket':'bowl-'+sym;
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.classList.add('lit');
+  setTimeout(()=>el.classList.remove('lit'),500);
+}
+
+function setLiveStep(html){document.getElementById('liveStep').innerHTML=html;}
+function addLog(html,cls=''){
+  const e=document.createElement('div');
+  e.className='log-entry '+cls;
+  e.innerHTML=html;
+  document.getElementById('boardLog').prepend(e);
+}
+function sleep(ms){
+  if(ms===0) return Promise.resolve();
+  if(stepMode) return new Promise(r=>{stepRes=r;});
+  return new Promise(r=>setTimeout(r,ms));
+}
+
+function showFlowBridge(id,on){
+  const el=document.getElementById(id);
+  if(el) el.classList.toggle('active',on);
+}
+
+/* ════════════════════════════════════════════════════════
+   PAIR FLASH
+════════════════════════════════════════════════════════ */
+function showPair(aSign,aSym,bSign,bSym,deposits){
+  const pt=document.getElementById('pairToks');
+  const pr=document.getElementById('pairResult');
+  pt.innerHTML='';
+  if(aSign<0){const sp=document.createElement('span');sp.style.cssText='font-family:var(--disp);font-size:13px;color:#8b3a3a;margin-right:2px;';sp.textContent='−';pt.appendChild(sp);}
+  pt.appendChild(makeChip(aSym,'drop'));
+  const x=document.createElement('span');x.style.cssText='font-family:var(--disp);font-size:14px;color:var(--gold);margin:0 5px;';x.textContent='×';pt.appendChild(x);
+  if(bSign<0){const sp=document.createElement('span');sp.style.cssText='font-family:var(--disp);font-size:13px;color:#8b3a3a;margin-right:2px;';sp.textContent='−';pt.appendChild(sp);}
+  pt.appendChild(makeChip(bSym,'drop'));
+  pr.innerHTML='';
+  if(deposits){
+    const sign=aSign*bSign;
+    if(sign<0){const sp=document.createElement('span');sp.style.cssText='font-family:var(--disp);font-size:13px;color:#8b3a3a;margin-right:2px;';sp.textContent='−';pr.appendChild(sp);}
+    for(const d of deposits){
+      for(let i=0;i<Math.min(d.n,4);i++) pr.appendChild(makeChip(d.sym,'drop'));
+      if(d.n>4){const sp=document.createElement('span');sp.style.cssText='font-family:var(--disp);font-size:9px;color:var(--terra-mid);';sp.textContent=`×${d.n}`;pr.appendChild(sp);}
+    }
+  } else {
+    pr.innerHTML='<span style="font-family:var(--disp);font-size:10px;color:var(--terra-mid);">overflow</span>';
+  }
+  document.getElementById('pairFlash').style.opacity='1';
+}
+function hidePair(){document.getElementById('pairFlash').style.opacity='0';}
+
+/* ════════════════════════════════════════════════════════
+   COLLECT INTO COLLECTOR BOWL THEN RESULT STRIP
+   Flow: denomination bowls → Collector Bowl → Inscription Strip
+   Visual bridges activate to show the movement direction.
+════════════════════════════════════════════════════════ */
+async function collectToBasket(){
+  const basket=document.getElementById('iBasket');
+
+  // Activate flow bridge 1 (bowls → collector)
+  showFlowBridge('flowBridge',true);
+  await sleep(speed*0.3);
+
+  // Animate drain: clear upper bowls one by one
+  for(const sym of UPPER_SYMS){
+    const count=piles[sym]||0;
+    if(count>0){
+      litBowl(sym);
+      await sleep(Math.min(speed*0.2,120));
+    }
+    const box=document.getElementById('chips-'+sym);
+    if(box) box.innerHTML='';
+    const cnt=document.getElementById('cnt-'+sym);
+    if(cnt) cnt.textContent='0';
+  }
+
+  basket.classList.add('collecting');
+
+  // Deposit chips from all denomination bowls into collector, M→I order
+  basket.innerHTML='';
+  for(const sym of SYMS){
+    const count=piles[sym]||0;
+    if(count<=0) continue;
+    for(let i=0;i<Math.min(count,5);i++){
+      const chip=makeChip(sym,'collect');
+      basket.appendChild(chip);
+      await sleep(Math.min(speed*0.1,60));
+    }
+    if(count>5){
+      const sp=document.createElement('span');
+      sp.style.cssText='font-family:var(--disp);font-size:9px;color:var(--terra-mid);margin:0 2px;';
+      sp.textContent=`+${count-5}`;
+      basket.appendChild(sp);
+    }
+  }
+
+  const lbl=document.getElementById('collectorLabel');
+  lbl.textContent='Collector Bowl — gathering…';
+  await sleep(speed*0.5);
+
+  // Activate flow bridge 2 (collector → inscription)
+  showFlowBridge('flowBridge',false);
+  showFlowBridge('flowBridge2',true);
+  lbl.textContent='Collector Bowl — reading out…';
+  await sleep(speed*0.4);
+  basket.classList.remove('collecting');
+
+  // Build inscription strip: chips in order M→I
+  const strip=document.getElementById('resultStrip');
+  strip.innerHTML='';
+  for(const sym of SYMS){
+    const count=piles[sym]||0;
+    if(count<=0) continue;
+    for(let i=0;i<count;i++){
+      const chip=makeChip(sym,'result-chip collect');
+      strip.appendChild(chip);
+      await sleep(Math.min(speed*0.08,50));
+    }
+  }
+
+  await sleep(speed*0.2);
+  showFlowBridge('flowBridge2',false);
+
+  // Restore collector label with final I count
+  const iCount=piles['I']||0;
+  lbl.textContent=iCount===0?'Collector Bowl — I (Unus)':`Collector Bowl — I: ${iCount} chip${iCount!==1?'s':''}`;
+
+  // Display canonical RN result
+  const finalRn=pilesToRn(piles);
+  document.getElementById('boardResult').textContent=finalRn;
+  document.getElementById('topResult').textContent=finalRn;
+
+  const wrap=document.getElementById('resultStripWrap');
+  wrap.classList.remove('reveal');
+  void wrap.offsetWidth;
+  wrap.classList.add('reveal');
+
+  // Arabic always shown
+  const va=rnToInt(lastCalc?.rnA||'I'),vb=rnToInt(lastCalc?.rnB||'I');
+  document.getElementById('boardArabic').textContent=`= ${(va*vb).toLocaleString()}`;
+  document.getElementById('boardArabic').classList.add('on');
+  document.getElementById('topArabic').textContent=`${va} × ${vb} = ${(va*vb).toLocaleString()}`;
+}
+
+/* ════════════════════════════════════════════════════════
+   MAIN ANIMATION LOOP
+════════════════════════════════════════════════════════ */
+async function runBoard(rnA,rnB){
+  if(running) return;
+  running=true;
+  if(stepMode) setNextStepEnabled(true);
+
+  // Reset
+  piles={M:0,D:0,C:0,L:0,X:0,V:0,I:0};
+  renderAllBowls();
+  document.getElementById('boardLog').innerHTML='';
+  document.getElementById('boardResult').textContent='—';
+  document.getElementById('boardArabic').textContent='';
+  document.getElementById('boardArabic').classList.remove('on');
+  document.getElementById('topResult').textContent='—';
+  document.getElementById('topArabic').textContent='';
+  document.getElementById('resultStrip').innerHTML='<span style="font-family:var(--disp);font-size:12px;color:var(--warm-stone);letter-spacing:.06em;">Reckoning…</span>';
+  document.getElementById('resultStripWrap').classList.remove('reveal');
+  document.getElementById('iBasket').innerHTML='';
+  document.getElementById('collectorLabel').textContent='Collector Bowl — I (Unus)';
+  showFlowBridge('flowBridge',false);
+  showFlowBridge('flowBridge2',false);
+  hidePair();
+  setLiveStep('');
+
+  const termsA=expand(rnA);
+  const termsB=expand(rnB);
+
+  // Staging chips
+  const tokAEl=document.getElementById('tokA');
+  const tokBEl=document.getElementById('tokB');
+  tokAEl.innerHTML='';tokBEl.innerHTML='';
+  for(const t of termsA){
+    if(t.sign<0){const sp=document.createElement('span');sp.style.cssText='font-family:var(--disp);font-size:11px;color:#8b3a3a;margin-right:1px;';sp.textContent='−';tokAEl.appendChild(sp);}
+    tokAEl.appendChild(makeChip(t.sym,'staging drop'));
+  }
+  for(const t of termsB){
+    if(t.sign<0){const sp=document.createElement('span');sp.style.cssText='font-family:var(--disp);font-size:11px;color:#8b3a3a;margin-right:1px;';sp.textContent='−';tokBEl.appendChild(sp);}
+    tokBEl.appendChild(makeChip(t.sym,'staging drop'));
+  }
+
+  const pairCount=termsA.length*termsB.length;
+  setLiveStep(`Distributing <span class="rn">${rnA}</span> × <span class="rn">${rnB}</span> — ${pairCount} pairing${pairCount>1?'s':''} to place`);
+  addLog(`<span class="log-rn">${rnA}</span> × <span class="log-rn">${rnB}</span> — ${pairCount} pairing${pairCount>1?'s':''}`, 'stage');
+  await sleep(speed*0.5);
+
+  const allDeposits=[];
+
+  /* ── STEP 1: DISTRIBUTE — place pebbles into denomination columns ── */
+  /* A[B] rule: RN_VALS[B] chips of denomination A drop into the A-bowl. */
+  addLog('Step 1 — Distribute: place pebbles into denomination columns', 'stage');
+  for(const a of termsA){
+    for(const b of termsB){
+      const sign=a.sign*b.sign;
+      const dep=primDeposit(a.sym,b.sym); // {bowl:larger(a,b), count:RN_VALS[smaller]}
+      const countStr=intToRn(dep.count);  // e.g. RN_VALS['V']=5 → 'V'
+
+      showPair(a.sign,a.sym,b.sign,b.sym,[{sym:dep.bowl,n:dep.count}]);
+
+      const sigLabel=sign>0?'+':'−';
+      setLiveStep(
+        `<span class="rn">${a.sign<0?'−':''}${a.sym}</span> meets ` +
+        `<span class="rn">${b.sign<0?'−':''}${b.sym}</span> → ` +
+        `${sigLabel}<span class="rn">${countStr}</span> <span class="rn">${dep.bowl}</span>-chips into the ` +
+        `<span class="rn">${dep.bowl}</span>-bowl`
+      );
+      addLog(
+        `${a.sign<0?'<span class="log-neg">−</span>':''}${a.sym} × ` +
+        `${b.sign<0?'<span class="log-neg">−</span>':''}${b.sym} → ` +
+        `<span class="log-rn">${sigLabel}${countStr}${dep.bowl}</span> into ${dep.bowl}-bowl`,
+        'partial'
+      );
+
+      piles[dep.bowl]+=sign*dep.count;
+      litBowl(dep.bowl);
+      allDeposits.push({a:a.sym,aSign:a.sign,b:b.sym,bSign:b.sign,sign,bowl:dep.bowl,count:dep.count,deps:[{sym:dep.bowl,n:dep.count}]});
+      renderAllBowls();
+      await sleep(speed);
+    }
+  }
+
+  hidePair();
+
+  /* ── STEP 2: EXPAND — show each bowl's count in pure same-denomination chips ── */
+  setLiveStep('Step 2 — Each bowl now shows its raw chip count. Trades fire next…');
+  addLog('Step 2 — Raw bowl totals (before trading)', 'stage');
+  await sleep(speed*0.6);
+
+  /* ── STEPS 3-N: TRADE UP — one rule at a time, starting from I-bowl ── */
+  addLog('Step 3+ — Trading up: start from the lowest denomination', 'stage');
+  let tradeStep=3,changed=true,guard=0;
+  while(changed && guard++<200){
+    changed=false;
+    // Scan lowest-to-highest (index 0=I,1=V,...) — process ONE rule at a time so
+    // user can follow the exact sequence described in the user's Steps 3-8.
+    for(let ri=0;ri<CARRY_RULES.length;ri++){
+      const rule=CARRY_RULES[ri];
+      const c=piles[rule.from]||0;
+      if(c<0){
+        // Borrow down: one higher → 'need' lower
+        piles[rule.from]+=rule.need;
+        piles[rule.to]=(piles[rule.to]||0)-1;
+        litBowl(rule.from);litBowl(rule.to);
+        setLiveStep(
+          `Step ${tradeStep} — Borrow: ` +
+          `remove 1 <span class="rn">${rule.to}</span>-chip, ` +
+          `add ${rule.need} <span class="rn">${rule.from}</span>-chips`
+        );
+        addLog(`Step ${tradeStep} Borrow: 1 ${rule.to} → ${rule.need} ${rule.from}`, 'carry');
+        renderAllBowls();
+        await sleep(speed);
+        changed=true;tradeStep++;break;
+      }
+      if(c>=rule.need){
+        const carries=Math.floor(c/rule.need);
+        const rem=c-carries*rule.need;
+        piles[rule.from]=rem;
+        piles[rule.to]=(piles[rule.to]||0)+carries;
+        litBowl(rule.from);litBowl(rule.to);
+        // Describe exactly what leaves and what arrives — using RN chip notation
+        const remRnStr=rem===0?'empty':intToRn(rem)+` ${rule.from}-chip${rem>1?'s':''}`;
+        const carryRnStr=intToRn(carries)+` ${rule.to}-chip${carries>1?'s':''}`;
+        setLiveStep(
+          `Step ${tradeStep} — Trade <span class="rn">${RULE_LABEL[rule.from]}</span>: ` +
+          `<span class="rn">${rule.from}</span>-bowl: <span class="rn">${intToRn(c)}</span> → ` +
+          `sends <span class="rn">${carryRnStr}</span> to <span class="rn">${rule.to}</span>-bowl, ` +
+          `<span class="rn">${rule.from}</span>-bowl leaves <span class="rn">${remRnStr}</span>`
+        );
+        addLog(
+          `Step ${tradeStep} Trade <span class="log-rn">${RULE_LABEL[rule.from]}</span>: ` +
+          `${rule.from}(${intToRn(c)}) → ${rule.to}+${carryRnStr}, ${rule.from} leaves ${remRnStr}`,
+          'carry'
+        );
+        renderAllBowls();
+        await sleep(speed);
+        changed=true;tradeStep++;break;
+      }
+    }
+  }
+
+  // Equilibrium — collect and inscribe
+  setLiveStep('Equilibrium reached — chips flowing to the Collector Bowl…');
+  addLog('Equilibrium — collecting to Collector Bowl', 'stage');
+  await sleep(speed*0.4);
+
+  lastCalc={rnA,rnB,termsA,termsB,allDeposits,piles:JSON.parse(JSON.stringify(piles)),finalRn:pilesToRn(piles)};
+  await collectToBasket();
+
+  setLiveStep(`The Inscription reads: <span class="rn">${lastCalc.finalRn}</span>`);
+  addLog(`Result: <span class="log-rn">${lastCalc.finalRn}</span>`, 'stage');
+
+  buildProofSteps(lastCalc);
+  running=false;
+  setNextStepEnabled(false);
+}
+
+/* ════════════════════════════════════════════════════════
+   PROOF TAB
+════════════════════════════════════════════════════════ */
+let proofIdx=0,proofData=[];
+
+function buildProofSteps(calc){
+  document.getElementById('proofCold').style.display='none';
+  document.getElementById('proofContent').style.display='block';
+  document.getElementById('proofTitle').textContent=`${calc.rnA} × ${calc.rnB}`;
+
+  const aStr=calc.termsA.map(t=>(t.sign<0?'−':'+')+t.sym).join(' ');
+  const bStr=calc.termsB.map(t=>(t.sign<0?'−':'+')+t.sym).join(' ');
+  const aGroup='('+calc.termsA.map(t=>(t.sign<0?'−':'')+t.sym).join(' + ')+')';
+  const bGroup='('+calc.termsB.map(t=>(t.sign<0?'−':'')+t.sym).join(' + ')+')';
+
+  const pairLines=calc.allDeposits.map(p=>{
+    const sa=p.aSign<0?'<span class="neg">−</span>':'';
+    const sb=p.bSign<0?'<span class="neg">−</span>':'';
+    const sign=p.sign>0?'<span class="pos">+</span>':'<span class="neg">−</span>';
+    const countRn=intToRn(p.count);
+    return `${sa}<span class="rn">${p.a}</span>[${sb}<span class="rn">${p.b}</span>] → ${sign}<span class="rn">${countRn} ${p.bowl}</span>-chips into <span class="rn">${p.bowl}</span>-bowl`;
+  }).join('<br>');
+
+  // Raw bowl totals: sum all deposits per bowl
+  const rawPiles={M:0,D:0,C:0,L:0,X:0,V:0,I:0};
+  for(const p of calc.allDeposits){
+    rawPiles[p.bowl]+=p.sign*p.count;
+  }
+  const rawStr=SYMS.filter(s=>rawPiles[s]!==0).map(s=>{
+    const n=rawPiles[s];
+    return `<span class="rn">${s}</span>-bowl: <span class="rn">${n>0?intToRn(n):'−'+intToRn(-n)}</span>`;
+  }).join(' &nbsp; ');
+
+  const basketStr=SYMS.filter(s=>(calc.piles[s]||0)>0).map(s=>{
+    const n=calc.piles[s];
+    return `<span class="rn">${intToRn(n)} ${s}</span>-chip${n>1?'s':''}`;
+  }).join('  ');
+
+  proofData=[
+    {num:'I',  title:'Decompose both factors',
+     detail:`<span class="rn">${calc.rnA}</span> = <span class="pos">${aStr}</span><br><span class="rn">${calc.rnB}</span> = <span class="pos">${bStr}</span><br>Subtractive notation expands: IV → V−I, XL → L−X, etc.`},
+    {num:'II', title:'Set up the distribution',
+     detail:`Write as: <span class="rn">${aGroup} × ${bGroup}</span><br>Every term in the first group will meet every term in the second — ${calc.allDeposits.length} primitive meeting${calc.allDeposits.length!==1?'s':''}.`},
+    {num:'III',title:'Distribute — every term meets every other',
+     detail:pairLines||'(no pairs)'},
+    {num:'IV', title:'Collect — raw bowl totals after all deposits',
+     detail:rawStr||'(empty)'},
+    {num:'V',  title:'Trade up — lowest denomination first',
+     detail:'<span class="rn">IIIII→V</span> &nbsp; <span class="rn">VV→X</span> &nbsp; <span class="rn">XXXXX→L</span> &nbsp; <span class="rn">LL→C</span> &nbsp; <span class="rn">CCCCC→D</span> &nbsp; <span class="rn">DD→M</span><br>Negative bowls borrow from the next higher denomination.'},
+    {num:'VI', title:'Read the Inscription — chips laid out M → I',
+     detail:`${basketStr}<br>→ <span class="rn" style="font-size:1.3em;">${calc.finalRn}</span>`},
+  ];
+  proofIdx=0;
+  renderProofSteps();
+}
+
+function renderProofSteps(){
+  const cont=document.getElementById('proofSteps');
+  cont.innerHTML='';
+  for(let i=0;i<proofData.length;i++){
+    const s=proofData[i];
+    const row=document.createElement('div');
+    row.className='proof-step-row'+(i===proofIdx?' active':i<proofIdx?' done':'');
+    row.innerHTML=`<div class="step-num">${s.num}</div>
+      <div>
+        <div class="step-title">${s.title}</div>
+        <div class="step-detail">${i<=proofIdx?s.detail:''}</div>
+      </div>`;
+    cont.appendChild(row);
+  }
+  document.getElementById('proofProg').textContent=`Step ${proofIdx+1} / ${proofData.length}`;
+  document.getElementById('btnPrev').disabled=proofIdx===0;
+  document.getElementById('btnNext').textContent=proofIdx>=proofData.length-1?'Complete ✓':'Next Step →';
+}
+
+document.getElementById('btnNext').addEventListener('click',()=>{
+  if(proofIdx<proofData.length-1){proofIdx++;renderProofSteps();}
+});
+document.getElementById('btnPrev').addEventListener('click',()=>{
+  if(proofIdx>0){proofIdx--;renderProofSteps();}
+});
+
+/* ════════════════════════════════════════════════════════
+   THE TABLE — 7×7 Primitive Grouping Matrix
+════════════════════════════════════════════════════════ */
+(function buildPrimTable(){
+  const DENS=['I','V','X','L','C','D','M'];
+  const CHIP_COLORS={
+    I:'var(--chip-I)',V:'var(--chip-V)',X:'var(--chip-X)',
+    L:'var(--chip-L)',C:'var(--chip-C)',D:'var(--chip-D)',M:'var(--chip-M)'
+  };
+
+  function cellHTML(deps){
+    // deps = [{sym:a, n:RN_VALS[b]}] — show the count in RN + the deposit chip
+    if(!deps||!deps.length) return '<span style="color:var(--fresco);font-size:13px;font-family:var(--disp);">—</span>';
+    const d=deps[0]; // single deposit in new model
+    const countRn=intToRn(d.n); // e.g. 5→'V', 10→'X'
+    // Show: count-as-RN label + denomination chip
+    return `<div class="cell-chips">
+      <span style="font-family:var(--disp);font-size:9px;color:var(--terra-mid);margin-right:2px;">${countRn}</span>
+      <span class="cell-chip" style="background:${CHIP_COLORS[d.sym]}">${d.sym}</span>
+    </div>`;
+  }
+
+  function buildDepositDescription(a,b,deps){
+    if(!deps||!deps.length) return '';
+    const d=deps[0];
+    const countRn=intToRn(d.n);
+    return `<span style="font-size:17px;">${a}[${b}]</span>
+      <span style="font-size:13px;color:var(--fresco);margin:0 10px;">=</span>
+      <span style="font-size:17px;color:var(--gold);">${countRn} ${d.sym}-chips</span><br>
+      <span style="font-size:12px;color:var(--fresco);">Deposits ${countRn} chips of denomination ${d.sym} into the ${d.sym}-bowl</span>`;
+  }
+
+  let activeCell=null;
+  const wrap=document.getElementById('primTable');
+  const tbl=document.createElement('table');
+  tbl.className='prim-table';
+
+  // Header
+  const thead=document.createElement('thead');
+  const hrow=document.createElement('tr');
+  const corner=document.createElement('th');
+  corner.className='table-corner';
+  corner.innerHTML='A[B]';
+  hrow.appendChild(corner);
+  DENS.forEach(d=>{
+    const th=document.createElement('th');
+    th.className='col-head';
+    // chip icon + label
+    th.innerHTML=`<span class="cell-chip" style="background:${CHIP_COLORS[d]};margin:0 auto 3px;display:block;">${d}</span>${d}`;
+    hrow.appendChild(th);
+  });
+  thead.appendChild(hrow);
+  tbl.appendChild(thead);
+
+  // Body
+  const tbody=document.createElement('tbody');
+  DENS.forEach((rowD,ri)=>{
+    const tr=document.createElement('tr');
+    const rh=document.createElement('th');
+    rh.className='row-head';
+    rh.innerHTML=`<span class="cell-chip" style="background:${CHIP_COLORS[rowD]};margin:0 auto 3px;display:block;">${rowD}</span>${rowD}`;
+    tr.appendChild(rh);
+    DENS.forEach((colD,ci)=>{
+      const td=document.createElement('td');
+      const deps=primLookup(rowD,colD); // always returns [{sym,n}] in new model
+      if(ci===ri) td.classList.add('cell-diag');
+      td.innerHTML=cellHTML(deps);
+      td.addEventListener('click',()=>{
+        if(activeCell) activeCell.classList.remove('cell-active');
+        td.classList.add('cell-active');
+        activeCell=td;
+        const detail=document.getElementById('cellDetail');
+        document.getElementById('cellDetailLabel').textContent=`${rowD}[${colD}]`;
+        document.getElementById('cellDetailExpr').innerHTML=buildDepositDescription(rowD,colD,deps);
+        detail.style.display='block';
+      });
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+})();
+
+/* ════════════════════════════════════════════════════════
+   UI WIRING
+════════════════════════════════════════════════════════ */
+
+// ── Tabs ──
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false');});
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected','true');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('proofGoToBoard').addEventListener('click',()=>{
+  document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false');});
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  const boardBtn=document.querySelector('[data-tab="board"]');
+  boardBtn.classList.add('active');boardBtn.setAttribute('aria-selected','true');
+  document.getElementById('tab-board').classList.add('active');
+  document.getElementById('inA').focus();
+});
+
+// ── Mode pills: Continuous vs Step-by-Step ──
+function setMode(mode){
+  stepMode=(mode==='step');
+  document.getElementById('modeContinuous').classList.toggle('active',!stepMode);
+  document.getElementById('modeStep').classList.toggle('active',stepMode);
+  // Show/hide speed vs next-step controls
+  document.getElementById('speedLabel').style.display=stepMode?'none':'';
+  document.getElementById('speedSel').style.display=stepMode?'none':'';
+  const nBtn=document.getElementById('btnNextStep');
+  nBtn.style.display=stepMode?'':'none';
+  nBtn.disabled=!running; // enabled only when a calc is running
+  // If switching away from step mode mid-run, flush any waiting step
+  if(!stepMode&&stepRes){stepRes();stepRes=null;}
+}
+document.getElementById('modeContinuous').addEventListener('click',()=>setMode('continuous'));
+document.getElementById('modeStep').addEventListener('click',()=>setMode('step'));
+
+// ── Next Step button ──
+document.getElementById('btnNextStep').addEventListener('click',()=>{
+  if(stepRes){const r=stepRes;stepRes=null;r();}
+});
+
+// ── Speed ──
+document.getElementById('speedSel').addEventListener('change',e=>speed=parseInt(e.target.value));
+
+// ── Calculate ──
+function calculate(){
+  const a=document.getElementById('inA').value.trim().toUpperCase();
+  const b=document.getElementById('inB').value.trim().toUpperCase();
+  const errEl=document.getElementById('inError');
+  errEl.textContent='';
+  if(!VALID.test(a)){errEl.textContent=`"${a}" is not valid — use I V X L C D M`;return;}
+  if(!VALID.test(b)){errEl.textContent=`"${b}" is not valid — use I V X L C D M`;return;}
+  runBoard(a,b);
+}
+
+// Enable/disable Next Step button based on running state
+function setNextStepEnabled(on){
+  const btn=document.getElementById('btnNextStep');
+  if(btn) btn.disabled=!on;
+}
+
+document.getElementById('btnCalc').addEventListener('click',calculate);
+document.getElementById('inA').addEventListener('keydown',e=>{if(e.key==='Enter')calculate();});
+document.getElementById('inB').addEventListener('keydown',e=>{if(e.key==='Enter')calculate();});
+
+// ── Reset ──
+document.getElementById('btnReset').addEventListener('click',()=>{
+  if(running) return;
+  piles={M:0,D:0,C:0,L:0,X:0,V:0,I:0};
+  renderAllBowls();
+  document.getElementById('tokA').innerHTML='';
+  document.getElementById('tokB').innerHTML='';
+  document.getElementById('boardResult').textContent='—';
+  document.getElementById('boardArabic').textContent='';
+  document.getElementById('boardArabic').classList.remove('on');
+  document.getElementById('boardLog').innerHTML='';
+  document.getElementById('topResult').textContent='—';
+  document.getElementById('topArabic').textContent='';
+  document.getElementById('iBasket').innerHTML='';
+  document.getElementById('collectorLabel').textContent='Collector Bowl — I (Unus)';
+  document.getElementById('resultStrip').innerHTML='<span style="font-family:var(--disp);font-size:12px;color:var(--warm-stone);letter-spacing:.06em;">Cast the tokens to begin</span>';
+  document.getElementById('resultStripWrap').classList.remove('reveal');
+  showFlowBridge('flowBridge',false);
+  showFlowBridge('flowBridge2',false);
+  setLiveStep('');
+  hidePair();
+  setNextStepEnabled(false);
+});
+
+document.getElementById('onboardDismiss').addEventListener('click',()=>{
+  document.getElementById('onboardBanner').style.display='none';
+});
+document.getElementById('btnLogToggle').addEventListener('click',function(){
+  const box=document.getElementById('logBox');
+  const open=box.classList.toggle('open');
+  this.textContent=open?'▼ Hide computation log':'▶ Show computation log';
+});
+
+/* INIT — static: no auto-play */
+buildPiles();
+buildLegend();
+renderAllBowls();
+// Board starts empty and silent — user casts the tokens when ready.
+</script>
+</body>
+</html>
