@@ -136,7 +136,7 @@ body{
   font-family:var(--disp);font-size:18px;font-weight:600;
   color:var(--deep-clay);background:var(--surface);
   border:2px solid var(--fresco);border-radius:var(--r);
-  padding:8px 12px;width:108px;text-align:center;
+  padding:8px 12px;width:170px;max-width:100%;text-align:center;
   text-transform:uppercase;outline:none;
   transition:border-color .15s,box-shadow .15s;
 }
@@ -164,7 +164,7 @@ body{
 .btn-calc:hover{background:var(--bronze);}
 .btn-calc:active{transform:scale(.97);}
 .input-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-.input-result{
+.input-result{overflow-wrap:break-word;
   font-family:var(--disp);font-size:16px;font-weight:700;
   color:var(--deep-clay);letter-spacing:.08em;min-width:80px;
 }
@@ -432,7 +432,7 @@ body{
 .result-strip{
   display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:36px;
 }
-.result-rn{
+.result-rn{overflow-wrap:break-word;
   font-family:var(--disp);font-size:36px;font-weight:700;
   color:var(--gold);letter-spacing:.14em;margin-left:10px;
   text-shadow:0 1px 4px rgba(0,0,0,.4);
@@ -716,7 +716,7 @@ footer{
   .header-mark svg{width:52px;height:44px;}
   .input-bar{padding:10px 16px;}
   .btn-calc{padding:10px 18px;font-size:10px;}
-  .rn-input{width:90px;font-size:16px;}
+  .rn-input{width:200px;font-size:16px;}
   .tab-panel{padding:18px 16px;}
   .board-controls{padding:6px 8px;}
   .result-rn{font-size:28px;}
@@ -727,6 +727,16 @@ footer{
   .header-title{font-size:14px;letter-spacing:.06em;}
   .header-sub{display:none;}
 }
+/* readability: minimum text sizes */
+.header-sub{font-size:9.5px;}
+.input-bar label,.ctrl-label,.section-label,.sf-label,.collector-label,.result-strip-label,.nb-label,.callout-label,.log-title,.pair-flash-label{font-size:10.5px;}
+.tab-btn{font-size:11px;}
+.tab-hint{font-size:9.5px;}
+.pile-sym-latin,.pile-rule{font-size:9.5px;}
+.pile-count{font-size:11.5px;}
+.btn-sm,.mode-pill,.ctrl-select,.btn-log-toggle,.onboard-dismiss{font-size:10.5px;}
+.legend-val{font-size:11.5px;}
+.toggle-wrap{font-size:10.5px;}
 </style>
 </head>
 <body>
@@ -780,7 +790,7 @@ footer{
     <div class="onboard-copy">
       <div class="onboard-hed">What you are looking at</div>
       <div class="onboard-body">
-        Roman numerals are not merely symbols — they are a <strong>denomination system</strong>. This engine multiplies them the way a Roman counting board did: by distributing <strong>tokens between denomination bowls</strong>, trading up from the lowest denomination, and reading the result directly from the board. <strong>No Arabic arithmetic is used anywhere in the computation.</strong>
+        Roman numerals are not merely symbols — they are a <strong>denomination system</strong>. This engine multiplies them the way a Roman counting board did: by distributing <strong>tokens between denomination bowls</strong>, trading up from the lowest denomination, and reading the result directly from the board. <strong>Nothing is converted to Arabic numbers:</strong> the board only counts chips in each bowl, trades groups of five or two, and spells the answer from the bowls.
       </div>
     </div>
     <button class="onboard-dismiss" id="onboardDismiss">Dismiss ×</button>
@@ -805,7 +815,8 @@ footer{
     </div>
     <button class="btn-calc" id="btnCalc">Cast the Tokens</button>
     <span class="input-result">= <span id="topResult">—</span></span>
-    <span class="arabic-display on" id="topArabic"></span>
+    <span class="arabic-display" id="topArabic"></span>
+    <label class="toggle-wrap" title="Off by default. Uses ordinary arithmetic only to check the board's answer."><input type="checkbox" id="arabicToggle"> Arabic check</label>
     <span class="input-error" id="inError"></span>
   </div>
 </div>
@@ -958,7 +969,7 @@ footer{
 
   <div class="proof-intro">
     <strong>"Every complex product dissolves into primitive meetings — two denominations, one law, one result."</strong><br>
-    This table records every primitive grouping A[B] for the seven Roman denominations. The rule is direct: <strong>A[B] deposits RN_VALS[B] chips of denomination A into the A-bowl.</strong> The count shown in each cell is expressed as a Roman numeral. Example: X[V] = V X-chips (five chips of denomination X).
+    This table records every primitive grouping A[B] for the seven Roman denominations. The rule is direct: <strong>the larger denomination is the bowl; the smaller is the token</strong>, and the token says how many chips of the bowl's denomination land there. Example: X[V] = V X-chips (five chips in the X-bowl). The count in each cell is written as a Roman numeral.
   </div>
 
   <div class="table-scroll">
@@ -1027,11 +1038,11 @@ footer{
       <div class="ms-num">IV</div>
       <div class="ms-body">
         <div class="ms-title">Consult the Primitive Table for each meeting</div>
-        <div class="ms-text">Look up A[B] in The Table to find exactly which denomination bowls receive chips and how many. The table is the sole arithmetic authority — no mental calculation is required.</div>
+        <div class="ms-text">Look up A[B] in The Table: the larger denomination names the bowl, the smaller one says how many chips. The table is the sole arithmetic authority — no mental calculation is required.</div>
         <div class="ms-example">
           <span class="ms-ex-label">Table lookups</span>
-          V[X] → 1 L-chip into L-bowl<br>
-          V[V] → 2 X-chips + 1 V-chip (= XXV)
+          V[X] → X is larger: V X-chips into the X-bowl<br>
+          V[V] → V V-chips into the V-bowl
         </div>
       </div>
     </div>
@@ -1076,17 +1087,17 @@ footer{
     <div class="nb">
       <span class="nb-label">Step IV — Primitive lookups &amp; signed deposits</span>
       <span class="nb-expr">
-        +X[X] → +C &nbsp;&nbsp; −X[I] → −X &nbsp;&nbsp; +V[X] → +L<br>
-        −V[I] → −V &nbsp;&nbsp; −I[X] → −X &nbsp;&nbsp; +I[I] → +I<br><br>
-        Bowl tally: C = +1, L = +1, X = −2, V = −1, I = +1
+        +X[X] → +X X-chips &nbsp;&nbsp; −X[I] → −I X-chip &nbsp;&nbsp; +V[X] → +V X-chips<br>
+        −V[I] → −I V-chip &nbsp;&nbsp; −I[X] → −I X-chip &nbsp;&nbsp; +I[I] → +I I-chip<br><br>
+        Bowl tally: X = XIII, V = −I, I = I
       </span>
     </div>
     <div class="nb">
       <span class="nb-label">Step V — Equilibration (borrow &amp; trade)</span>
       <span class="nb-expr">
-        X-bowl: −2 → borrow 1 L-chip (1L → 5X), net X = 5−2 = 3, L = 0<br>
-        V-bowl: −1 → borrow 1 X-chip (1X → 2V), net V = 2−1 = 1, X = 2<br>
-        All bowls non-negative. No further trades required.
+        V-bowl: −I → borrow one X-chip (X → VV): V = I, X = XII<br>
+        X-bowl: XII → XXXXX XXXXX trade up as LL, X leaves II<br>
+        L-bowl: LL → C, L leaves nothing. No further trades.
       </span>
     </div>
     <div class="nb">
@@ -1129,7 +1140,7 @@ footer{
     <div class="base-cell b2"><div class="base-sym">M</div><div class="base-val">1000</div><div class="base-mult">—</div></div>
   </div>
 
-  <p>This is not arbitrary. The alternating base-2/base-5 structure minimizes the number of tokens required to represent any value below 4000 while keeping every trade-up rule simple enough for a market-stall abacus. It is a design optimized for physical manipulation — and it is precisely this structure that shapes the Primitive Table in The Table tab.</p>
+  <p>This is not arbitrary. The alternating base-2/base-5 structure keeps every trade-up rule a simple group of five or two, simple enough for a market-stall abacus. It is a design optimized for physical manipulation — and it is precisely this structure that shapes the Primitive Table in The Table tab.</p>
 
   <div class="history-h2">The Counting Board</div>
   <p>Archaeological evidence for Roman counting boards survives in the form of grooved bronze tablets and literary descriptions. Each groove held tokens for one denomination. A column of five I-tokens could be traded for one V-token in the adjacent groove — precisely the trade-up rule this system formalizes.</p>
@@ -1137,7 +1148,7 @@ footer{
 
   <div class="callout-note">
     <div class="callout-label">The Inventor's Observation</div>
-    <p style="margin:0;font-size:14px;line-height:1.75;color:var(--shadow);">At every odd level (I, X, C, M) the gap to the next symbol is ×5, and at every even level (V, L, D) it is ×2. This creates the asymmetric Primitive Table in Tab III: products crossing a ×5 boundary produce multi-denomination deposits, while ×2 crossings resolve cleanly to a single bowl. The board is not decorative — it is a physical instantiation of this arithmetic geometry.</p>
+    <p style="margin:0;font-size:14px;line-height:1.75;color:var(--shadow);">At every odd level (I, X, C, M) the gap to the next symbol is ×5, and at every even level (V, L, D) it is ×2. This shapes the multiplication table: a product of two “five” symbols spills across denominations (V·V = XXV, V·L = CCL), while the others land on a single symbol (V·X = L, X·X = C). The board is not decorative — it is a physical instantiation of this arithmetic geometry.</p>
   </div>
 
   <div class="history-h2">Cognitive Architecture</div>
@@ -1153,10 +1164,9 @@ footer{
 ════════════════════════════════════════════════════════ -->
 <script>
 /* ════════════════════════════════════════════════════════
-   PRIMITIVE TABLE
-   Source: user's denomination-preserving Excel table.
-   No integer arithmetic in the engine path.
-   Each entry: which bowls receive chips and how many.
+   DEPOSIT RULE (author's Example 2, "General Rule")
+   For each distributed term, the larger denomination is the bucket;
+   the smaller one is the token that says how many chips land there.
 ════════════════════════════════════════════════════════ */
 /* ════════════════════════════════════════════════════════
    PRIMITIVE DEPOSIT RULE
@@ -1193,7 +1203,7 @@ function primLookup(a,b){
 }
 
 /* ════════════════════════════════════════════════════════
-   ROMAN NUMERAL UTILITIES — display only, never in engine
+   ROMAN NUMERAL UTILITIES — rnToInt is used only by the optional Arabic check
 ════════════════════════════════════════════════════════ */
 const RN_VALS={M:1000,D:500,C:100,L:50,X:10,V:5,I:1};
 const SYMS=['M','D','C','L','X','V','I'];
@@ -1215,7 +1225,7 @@ function rnToInt(s){
   return n;
 }
 function intToRn(n){
-  if(n<=0||n>4999) return '(overflow)';
+  if(n<=0) return '';
   const m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
             [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
   let r='';for(const[v,s]of m){while(n>=v){r+=s;n-=v;}}return r;
@@ -1228,10 +1238,18 @@ function expand(rn){
   }
   return out;
 }
+/* Read the settled board M → I (author's Steps 7–8): lay out each bowl's
+   chips additively, then apply the scribe's rewrites from the notes
+   (IIII → IV, VIIII → IX, …). Pure symbol rules, no numbers. */
+const SCRIBE_RULES=[['DCCCC','CM'],['CCCC','CD'],['LXXXX','XC'],['XXXX','XL'],['VIIII','IX'],['IIII','IV']];
 function pilesToRn(piles){
-  let n=0;
-  for(const sym of SYMS) n+=(piles[sym]||0)*RN_VALS[sym];
-  return n>0?intToRn(n):'—';
+  let s='';
+  for(const sym of SYMS.slice(1)) s+=sym.repeat(Math.max(piles[sym]||0,0));
+  for(const[a,b] of SCRIBE_RULES) s=s.split(a).join(b);
+  // Many M-chips: write the bucket over its count, as in the author's notes (X[XXII])
+  const m=Math.max(piles.M||0,0);
+  const head=m>4?`M[${intToRn(m)}] `:'M'.repeat(m);
+  return (head+s).trim()||'—';
 }
 
 /* ════════════════════════════════════════════════════════
@@ -1388,10 +1406,10 @@ function addLog(html,cls=''){
   e.innerHTML=html;
   document.getElementById('boardLog').prepend(e);
 }
-function sleep(ms){
+function sleep(ms,checkpoint=true){
   if(ms===0) return Promise.resolve();
-  if(stepMode) return new Promise(r=>{stepRes=r;});
-  return new Promise(r=>setTimeout(r,ms));
+  if(stepMode&&checkpoint) return new Promise(r=>{stepRes=r;});
+  return new Promise(r=>setTimeout(r,stepMode?Math.min(ms,60):ms));
 }
 
 function showFlowBridge(id,on){
@@ -1436,14 +1454,14 @@ async function collectToBasket(){
 
   // Activate flow bridge 1 (bowls → collector)
   showFlowBridge('flowBridge',true);
-  await sleep(speed*0.3);
+  await sleep(speed*0.3,false);
 
   // Animate drain: clear upper bowls one by one
   for(const sym of UPPER_SYMS){
     const count=piles[sym]||0;
     if(count>0){
       litBowl(sym);
-      await sleep(Math.min(speed*0.2,120));
+      await sleep(Math.min(speed*0.2,120),false);
     }
     const box=document.getElementById('chips-'+sym);
     if(box) box.innerHTML='';
@@ -1461,7 +1479,7 @@ async function collectToBasket(){
     for(let i=0;i<Math.min(count,5);i++){
       const chip=makeChip(sym,'collect');
       basket.appendChild(chip);
-      await sleep(Math.min(speed*0.1,60));
+      await sleep(Math.min(speed*0.1,60),false);
     }
     if(count>5){
       const sp=document.createElement('span');
@@ -1479,7 +1497,7 @@ async function collectToBasket(){
   showFlowBridge('flowBridge',false);
   showFlowBridge('flowBridge2',true);
   lbl.textContent='Collector Bowl — reading out…';
-  await sleep(speed*0.4);
+  await sleep(speed*0.4,false);
   basket.classList.remove('collecting');
 
   // Build inscription strip: chips in order M→I
@@ -1488,14 +1506,20 @@ async function collectToBasket(){
   for(const sym of SYMS){
     const count=piles[sym]||0;
     if(count<=0) continue;
-    for(let i=0;i<count;i++){
+    for(let i=0;i<Math.min(count,12);i++){
       const chip=makeChip(sym,'result-chip collect');
       strip.appendChild(chip);
-      await sleep(Math.min(speed*0.08,50));
+      await sleep(Math.min(speed*0.08,50),false);
+    }
+    if(count>12){
+      const sp=document.createElement('span');
+      sp.style.cssText='font-family:var(--disp);font-size:13px;color:var(--fresco);margin:0 6px;';
+      sp.textContent=`${sym}[${intToRn(count)}]`;
+      strip.appendChild(sp);
     }
   }
 
-  await sleep(speed*0.2);
+  await sleep(speed*0.2,false);
   showFlowBridge('flowBridge2',false);
 
   // Restore collector label with final I count
@@ -1512,11 +1536,11 @@ async function collectToBasket(){
   void wrap.offsetWidth;
   wrap.classList.add('reveal');
 
-  // Arabic always shown
+  // Optional Arabic check, outside the engine
   const va=rnToInt(lastCalc?.rnA||'I'),vb=rnToInt(lastCalc?.rnB||'I');
-  document.getElementById('boardArabic').textContent=`= ${(va*vb).toLocaleString()}`;
-  document.getElementById('boardArabic').classList.add('on');
-  document.getElementById('topArabic').textContent=`${va} × ${vb} = ${(va*vb).toLocaleString()}`;
+  document.getElementById('boardArabic').textContent=`check: ${(va*vb).toLocaleString()}`;
+  document.getElementById('topArabic').textContent=`check: ${va} × ${vb} = ${(va*vb).toLocaleString()}`;
+  applyArabicToggle();
 }
 
 /* ════════════════════════════════════════════════════════
@@ -1569,7 +1593,7 @@ async function runBoard(rnA,rnB){
   const allDeposits=[];
 
   /* ── STEP 1: DISTRIBUTE — place pebbles into denomination columns ── */
-  /* A[B] rule: RN_VALS[B] chips of denomination A drop into the A-bowl. */
+  /* A[B]: larger denomination = bowl, smaller = token (how many chips). */
   addLog('Step 1 — Distribute: place pebbles into denomination columns', 'stage');
   for(const a of termsA){
     for(const b of termsB){
@@ -1611,7 +1635,7 @@ async function runBoard(rnA,rnB){
   /* ── STEPS 3-N: TRADE UP — one rule at a time, starting from I-bowl ── */
   addLog('Step 3+ — Trading up: start from the lowest denomination', 'stage');
   let tradeStep=3,changed=true,guard=0;
-  while(changed && guard++<200){
+  while(changed && guard++<1000){
     changed=false;
     // Scan lowest-to-highest (index 0=I,1=V,...) — process ONE rule at a time so
     // user can follow the exact sequence described in the user's Steps 3-8.
@@ -1944,6 +1968,17 @@ document.getElementById('btnLogToggle').addEventListener('click',function(){
   const open=box.classList.toggle('open');
   this.textContent=open?'▼ Hide computation log':'▶ Show computation log';
 });
+
+function applyArabicToggle(){
+  const on=document.getElementById('arabicToggle').checked;
+  document.getElementById('boardArabic').classList.toggle('on',on);
+  document.getElementById('topArabic').classList.toggle('on',on);
+}
+document.getElementById('arabicToggle').addEventListener('change',applyArabicToggle);
+
+// Shrink input text for long numerals so the whole numeral stays visible
+function fitInput(el){const n=el.value.length;el.style.fontSize=n>11?'12px':n>8?'14px':'';el.style.letterSpacing=n>11?'0':'';}
+['inA','inB'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',()=>fitInput(el));fitInput(el);});
 
 /* INIT — static: no auto-play */
 buildPiles();
