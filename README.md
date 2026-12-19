@@ -3,8 +3,6 @@ Roman Numeral Multiplication for educators, students, mathematicians, historians
 Link to Loom presentation: https://www.loom.com/share/0fe53d61519445f88c00c29db4a30717
 
 
-# Calculi Romani
-
 **Multiply Roman numerals the way a Roman counting board did: no converting to 1, 2, 3 and back.**
 
 Type two numerals, press **Cast the Tokens**, and watch the board split each numeral into its symbols, drop tokens into denomination bowls, trade five I's for a V, two V's for an X and so on up, then spell the answer.
