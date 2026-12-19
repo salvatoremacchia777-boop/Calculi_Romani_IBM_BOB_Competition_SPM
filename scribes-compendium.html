@@ -1,0 +1,394 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Scribe's Compendium — Roman Numeral Arithmetic</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#f4f4f4;font-family:'Palatino Linotype','Palatino','Book Antiqua',Georgia,serif;color:#030000;font-size:16px;line-height:1.7;}
+.page{max-width:760px;margin:0 auto;padding:48px 24px;}
+.doc-header{border-bottom:2px solid #ab8d3e;margin-bottom:40px;padding-bottom:24px;}
+.doc-eyebrow{font-family:'Trajan Pro','Times New Roman',serif;font-size:11px;letter-spacing:.2em;color:#ab8d3e;text-transform:uppercase;margin-bottom:8px;font-variant:small-caps;}
+.doc-title{font-family:'Trajan Pro','Times New Roman',serif;font-size:36px;font-weight:700;color:#5f4b41;line-height:1.2;font-variant:small-caps;}
+.doc-subtitle{font-size:17px;color:#877061;margin-top:8px;font-style:italic;}
+.doc-author{font-family:'Trajan Pro','Times New Roman',serif;font-size:12px;color:#b9ae8e;letter-spacing:.1em;margin-top:16px;font-variant:small-caps;}
+h1{font-family:'Trajan Pro','Times New Roman',serif;font-size:20px;font-weight:700;color:#ab8d3e;border-bottom:1.5px solid #ab8d3e;padding-bottom:8px;margin:56px 0 20px;letter-spacing:.06em;font-variant:small-caps;}
+h2{font-family:'Trajan Pro','Times New Roman',serif;font-size:16px;font-weight:700;color:#5f4b41;margin:36px 0 14px;letter-spacing:.04em;font-variant:small-caps;}
+h3{font-family:'Trajan Pro','Times New Roman',serif;font-size:13px;font-weight:400;color:#877061;margin:24px 0 10px;letter-spacing:.08em;font-variant:small-caps;}
+p{margin-bottom:16px;}
+.rn{font-family:'Trajan Pro','Times New Roman',serif;font-weight:700;color:#5f4b41;font-size:1.05em;font-variant:small-caps;letter-spacing:.03em;}
+.key-box{background:#f0ece0;border:2px solid #ab8d3e;border-radius:4px;padding:20px 28px;margin-bottom:40px;}
+.key-box-title{font-family:'Trajan Pro','Times New Roman',serif;font-size:11px;letter-spacing:.2em;color:#ab8d3e;text-transform:uppercase;font-weight:700;margin-bottom:12px;font-variant:small-caps;}
+.key-box ul{padding-left:20px;}
+.key-box li{margin-bottom:6px;font-size:15px;}
+.key-box .rn{color:#ab8d3e;}
+.notation-box{background:#5f4b41;color:#f4f4f4;padding:20px 24px;border-radius:4px;margin:24px 0;font-family:'Trajan Pro','Times New Roman',serif;font-size:14px;line-height:2.1;}
+.notation-box .label{font-size:9px;letter-spacing:.22em;color:#998876;text-transform:uppercase;display:block;margin-bottom:6px;font-variant:small-caps;}
+.notation-box .expr{color:#ab8d3e;font-weight:700;font-size:15px;display:block;}
+.notation-box .result{color:#f4f4f4;font-weight:700;font-size:18px;margin-top:6px;display:block;font-variant:small-caps;}
+table{width:100%;border-collapse:collapse;margin:16px 0 24px;}
+th{background:#5f4b41;color:#f4f4f4;font-family:'Trajan Pro','Times New Roman',serif;font-size:11px;padding:10px 14px;text-align:left;letter-spacing:.08em;font-variant:small-caps;}
+td{padding:9px 14px;border:1px solid #b9ae8e;font-size:15px;}
+tr:nth-child(even) td{background:#f0ece0;}
+.step-list{counter-reset:step;list-style:none;padding:0;}
+.step-list li{counter-increment:step;padding:10px 14px 10px 52px;position:relative;margin-bottom:8px;background:#f0ece0;border-radius:4px;border:1px solid #b9ae8e;}
+.step-list li::before{content:counter(step);position:absolute;left:14px;top:10px;font-family:'Trajan Pro','Times New Roman',serif;font-weight:700;color:#ab8d3e;font-size:16px;width:24px;text-align:center;}
+.rule-list{list-style:none;padding:0;}
+.rule-list li{padding:8px 14px;margin-bottom:6px;background:#f0ece0;border-left:3px solid #ab8d3e;border-radius:0 4px 4px 0;font-size:15px;}
+.example{background:#f0ece0;border:1px solid #b9ae8e;border-radius:4px;padding:24px;margin:24px 0;}
+.example-title{font-family:'Trajan Pro','Times New Roman',serif;font-size:12px;font-weight:700;color:#ab8d3e;letter-spacing:.08em;margin-bottom:16px;text-transform:uppercase;font-variant:small-caps;}
+.verify{background:#5f4b41;color:#b9ae8e;font-family:'Trajan Pro','Times New Roman',serif;font-size:12px;padding:8px 14px;border-radius:3px;margin-top:12px;display:inline-block;font-variant:small-caps;letter-spacing:.06em;}
+.limit-note{font-style:italic;color:#877061;font-size:13px;margin-top:12px;}
+footer{text-align:center;font-size:12px;color:#877061;border-top:1px solid #b9ae8e;padding-top:20px;margin-top:64px;}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">Calculi Romani — Reference Document I</div>
+  <div class="doc-title">The Scribe's Compendium</div>
+  <div class="doc-subtitle">A Complete System for Roman Numeral Arithmetic</div>
+  <div class="doc-author">A Formal Treatment After the Manner of Vitruvius</div>
+</div>
+
+<div class="key-box">
+  <div class="key-box-title">Notation Key</div>
+  <ul>
+    <li><span class="rn">A[B]</span> denotes "A groups of B" — the grouping operator, equivalent to multiplication</li>
+    <li>Subtractive numerals (<span class="rn">IV, XL, CM</span>, etc.) are expanded to (base − subtrahend) before distribution</li>
+    <li>Negative signs carry through the distributive law: <span class="rn">(−A)[B] = −(A[B])</span></li>
+    <li><span class="rn">(−A)[−B] = +A[B]</span> — negative times negative yields positive</li>
+    <li>All simplification uses reduction rules within the Roman system — no conversion to Arabic numerals</li>
+  </ul>
+</div>
+
+<h1>I. The Philosophy of Roman Arithmetic</h1>
+<p>"One who would calculate in the Roman manner must first abandon the habit of position. Our numbers do not occupy places — they accumulate. Seven is not a digit in a column; it is <span class="rn">VII</span>, a gathering of five and two. Arithmetic, then, is the art of gathering and ungathering these accumulations with precision."</p>
+<p>This compendium provides three tools sufficient for all arithmetic in the Roman system: (1) <strong>Decomposition</strong> — the breaking of any numeral into its additive constituents; (2) <strong>The Grouping Operator <span class="rn">A[B]</span></strong> — a notation for multiplication as repeated accumulation; and (3) <strong>Reduction Rules</strong> — the means of simplifying accumulated results back to their conventional form.</p>
+
+<h1>II. The Seven Symbols</h1>
+<table>
+  <tr><th>Symbol</th><th>Latin Name</th><th>Value</th><th>Repetition Rule</th></tr>
+  <tr><td><span class="rn">I</span></td><td>Unus</td><td>1</td><td>Up to III (IIII in some traditions)</td></tr>
+  <tr><td><span class="rn">V</span></td><td>Quinque</td><td>5</td><td>Once only</td></tr>
+  <tr><td><span class="rn">X</span></td><td>Decem</td><td>10</td><td>Up to III (XXXX in some traditions)</td></tr>
+  <tr><td><span class="rn">L</span></td><td>Quinquaginta</td><td>50</td><td>Once only</td></tr>
+  <tr><td><span class="rn">C</span></td><td>Centum</td><td>100</td><td>Up to III (CCCC in some traditions)</td></tr>
+  <tr><td><span class="rn">D</span></td><td>Quingenti</td><td>500</td><td>Once only</td></tr>
+  <tr><td><span class="rn">M</span></td><td>Mille</td><td>1000</td><td>Up to III (MMMM and beyond for extended notation)</td></tr>
+</table>
+<p>The symbols <span class="rn">V, L,</span> and <span class="rn">D</span> — the median values — may each appear only once. The symbols <span class="rn">I, X, C,</span> and <span class="rn">M</span> — the decade values — may repeat. Each symbol is either a power of ten or half a power of ten.</p>
+
+<h1>III. Subtractive Notation</h1>
+<p>The Romans employed a shorthand for certain near-decade values. Rather than write <span class="rn">IIII</span>, one writes <span class="rn">IV</span> — meaning "one before five." These six pairs are the only valid subtractive combinations.</p>
+<table>
+  <tr><th>Notation</th><th>Expansion</th><th>Value</th><th>Rule</th></tr>
+  <tr><td><span class="rn">IV</span></td><td>V − I</td><td>4</td><td>I before V</td></tr>
+  <tr><td><span class="rn">IX</span></td><td>X − I</td><td>9</td><td>I before X</td></tr>
+  <tr><td><span class="rn">XL</span></td><td>L − X</td><td>40</td><td>X before L</td></tr>
+  <tr><td><span class="rn">XC</span></td><td>C − X</td><td>90</td><td>X before C</td></tr>
+  <tr><td><span class="rn">CD</span></td><td>D − C</td><td>400</td><td>C before D</td></tr>
+  <tr><td><span class="rn">CM</span></td><td>M − C</td><td>900</td><td>C before M</td></tr>
+</table>
+<h3>Decomposition Rule</h3>
+<p>When a subtractive numeral appears in a factor being multiplied, expand it to its base-minus-subtrahend form. Carry the negative sign through all subsequent terms in the distribution.</p>
+<h3>Re-composition Rule</h3>
+<p>When a result contains a pattern reducible to subtractive form — such as (C − X) yielding <span class="rn">XC</span> — apply the re-composition for the final conventional form.</p>
+
+<h1>IV. The Grouping Operator</h1>
+<p>"Multiplication is the gathering of equal groups. If one has <span class="rn">XIV</span> stones and gathers <span class="rn">XII</span> such heaps, the question is: how many stones in total? The grouping operator <span class="rn">A[B]</span> names this operation directly."</p>
+<h3>Formal Definition</h3>
+<p style="font-family:'Trajan Pro','Times New Roman',serif;font-variant:small-caps;font-size:17px;color:#5f4b41;padding:12px 16px;background:#f0ece0;border-left:3px solid #ab8d3e;border-radius:0 4px 4px 0;margin-bottom:16px">A[B] = B[A] = A × B</p>
+<h3>The Distributive Law</h3>
+<div class="notation-box">
+  <span class="label">Core Identity</span>
+  <span class="expr">(A + B)[C + D] = A[C] + A[D] + B[C] + B[D]</span>
+  <div class="result">Applies to any number of terms in either factor</div>
+</div>
+<h3>Sign Multiplication Table</h3>
+<table>
+  <tr><th>Sign of A</th><th>Sign of B</th><th>Sign of A[B]</th></tr>
+  <tr><td>Positive (+)</td><td>Positive (+)</td><td>Positive (+)</td></tr>
+  <tr><td>Positive (+)</td><td>Negative (−)</td><td>Negative (−)</td></tr>
+  <tr><td>Negative (−)</td><td>Positive (+)</td><td>Negative (−)</td></tr>
+  <tr><td>Negative (−)</td><td>Negative (−)</td><td>Positive (+)</td></tr>
+</table>
+<p><strong>Commutativity:</strong> <span class="rn">A[B] = B[A]</span>. It matters not whether one counts <span class="rn">XIV</span> groups of <span class="rn">XII</span>, or <span class="rn">XII</span> groups of <span class="rn">XIV</span> — the total is unchanged.</p>
+
+<h1>V. The Primitive Grouping Table</h1>
+<p>"These tables are the atoms of Roman multiplication. Every product reduces to a sum of entries from this table. Commit them to memory as a craftsman commits his measures."</p>
+
+<h2>Multiplier II (×2)</h2>
+<table>
+  <tr><th>A</th><th>II[A]</th><th>A</th><th>II[A]</th></tr>
+  <tr><td><span class="rn">I</span></td><td><span class="rn">II</span></td><td><span class="rn">VI</span></td><td><span class="rn">XII</span></td></tr>
+  <tr><td><span class="rn">II</span></td><td><span class="rn">IV</span></td><td><span class="rn">VII</span></td><td><span class="rn">XIV</span></td></tr>
+  <tr><td><span class="rn">III</span></td><td><span class="rn">VI</span></td><td><span class="rn">VIII</span></td><td><span class="rn">XVI</span></td></tr>
+  <tr><td><span class="rn">IV</span></td><td><span class="rn">VIII</span></td><td><span class="rn">IX</span></td><td><span class="rn">XVIII</span></td></tr>
+  <tr><td><span class="rn">V</span></td><td><span class="rn">X</span></td><td><span class="rn">X</span></td><td><span class="rn">XX</span></td></tr>
+  <tr><td colspan="2" style="background:#f0ece0;color:#877061;font-style:italic;font-size:13px">Large values:</td><td><span class="rn">L</span></td><td><span class="rn">C</span></td></tr>
+  <tr><td><span class="rn">C</span></td><td><span class="rn">CC</span></td><td><span class="rn">D</span></td><td><span class="rn">M</span></td></tr>
+  <tr><td><span class="rn">M</span></td><td><span class="rn">MM</span></td><td></td><td></td></tr>
+</table>
+
+<h2>Multiplier V (×5)</h2>
+<table>
+  <tr><th>A</th><th>V[A]</th><th>A</th><th>V[A]</th></tr>
+  <tr><td><span class="rn">I</span></td><td><span class="rn">V</span></td><td><span class="rn">X</span></td><td><span class="rn">L</span></td></tr>
+  <tr><td><span class="rn">II</span></td><td><span class="rn">X</span></td><td><span class="rn">XX</span></td><td><span class="rn">C</span></td></tr>
+  <tr><td><span class="rn">III</span></td><td><span class="rn">XV</span></td><td><span class="rn">L</span></td><td><span class="rn">CCL</span></td></tr>
+  <tr><td><span class="rn">IV</span></td><td><span class="rn">XX</span></td><td><span class="rn">C</span></td><td><span class="rn">D</span></td></tr>
+  <tr><td><span class="rn">V</span></td><td><span class="rn">XXV</span></td><td><span class="rn">CC</span></td><td><span class="rn">M</span></td></tr>
+  <tr><td><span class="rn">D</span></td><td><span class="rn">MMD</span> *</td><td><span class="rn">M</span></td><td><span class="rn">MMMMM</span> *</td></tr>
+</table>
+
+<h2>Multiplier X (×10)</h2>
+<table>
+  <tr><th>A</th><th>X[A]</th><th>A</th><th>X[A]</th></tr>
+  <tr><td><span class="rn">I</span></td><td><span class="rn">X</span></td><td><span class="rn">VI</span></td><td><span class="rn">LX</span></td></tr>
+  <tr><td><span class="rn">II</span></td><td><span class="rn">XX</span></td><td><span class="rn">VII</span></td><td><span class="rn">LXX</span></td></tr>
+  <tr><td><span class="rn">III</span></td><td><span class="rn">XXX</span></td><td><span class="rn">VIII</span></td><td><span class="rn">LXXX</span></td></tr>
+  <tr><td><span class="rn">IV</span></td><td><span class="rn">XL</span></td><td><span class="rn">IX</span></td><td><span class="rn">XC</span></td></tr>
+  <tr><td><span class="rn">V</span></td><td><span class="rn">L</span></td><td><span class="rn">X</span></td><td><span class="rn">C</span></td></tr>
+  <tr><td><span class="rn">L</span></td><td><span class="rn">D</span></td><td><span class="rn">C</span></td><td><span class="rn">M</span></td></tr>
+  <tr><td><span class="rn">D</span></td><td><span class="rn">MMMMM</span> *</td><td><span class="rn">M</span></td><td>overflow †</td></tr>
+</table>
+
+<h2>Multiplier L (×50)  |  Multiplier C (×100)</h2>
+<table>
+  <tr><th>A</th><th>L[A]</th><th>A</th><th>C[A]</th></tr>
+  <tr><td><span class="rn">I</span></td><td><span class="rn">L</span></td><td><span class="rn">I</span></td><td><span class="rn">C</span></td></tr>
+  <tr><td><span class="rn">II</span></td><td><span class="rn">C</span></td><td><span class="rn">II</span></td><td><span class="rn">CC</span></td></tr>
+  <tr><td><span class="rn">V</span></td><td><span class="rn">CCL</span></td><td><span class="rn">III</span></td><td><span class="rn">CCC</span></td></tr>
+  <tr><td><span class="rn">X</span></td><td><span class="rn">D</span></td><td><span class="rn">IV</span></td><td><span class="rn">CD</span></td></tr>
+  <tr><td><span class="rn">XX</span></td><td><span class="rn">M</span></td><td><span class="rn">V</span></td><td><span class="rn">D</span></td></tr>
+  <tr><td><span class="rn">C</span></td><td><span class="rn">MMMMM</span> *</td><td><span class="rn">VI</span></td><td><span class="rn">DC</span></td></tr>
+  <tr><td></td><td></td><td><span class="rn">VII</span></td><td><span class="rn">DCC</span></td></tr>
+  <tr><td></td><td></td><td><span class="rn">VIII</span></td><td><span class="rn">DCCC</span></td></tr>
+  <tr><td></td><td></td><td><span class="rn">IX</span></td><td><span class="rn">CM</span></td></tr>
+  <tr><td></td><td></td><td><span class="rn">X</span></td><td><span class="rn">M</span></td></tr>
+  <tr><td></td><td></td><td><span class="rn">XI</span> onward</td><td>overflow †</td></tr>
+</table>
+
+<h2>Multiplier D (×500)  |  Multiplier M (×1000)</h2>
+<table>
+  <tr><th>A</th><th>D[A]</th><th>A</th><th>M[A]</th></tr>
+  <tr><td><span class="rn">I</span></td><td><span class="rn">D</span></td><td><span class="rn">I</span></td><td><span class="rn">M</span></td></tr>
+  <tr><td><span class="rn">II</span></td><td><span class="rn">M</span></td><td><span class="rn">II</span></td><td><span class="rn">MM</span></td></tr>
+  <tr><td><span class="rn">III</span></td><td><span class="rn">MMM</span></td><td><span class="rn">III</span></td><td><span class="rn">MMM</span></td></tr>
+  <tr><td><span class="rn">IV</span></td><td><span class="rn">MMMM</span></td><td><span class="rn">IV</span></td><td><span class="rn">MMMM</span></td></tr>
+  <tr><td><span class="rn">V</span></td><td><span class="rn">MMD</span> * (= 2,500)</td><td><span class="rn">V</span></td><td><span class="rn">MMMMM</span> * (= 5,000)</td></tr>
+  <tr><td><span class="rn">X</span></td><td><span class="rn">MMMMM</span> * (= 5,000)</td><td></td><td></td></tr>
+</table>
+<p class="limit-note">* Extended notation — intermediate result exceeds MMMCMXCIX; valid for computation but not standard final form.<br />† Product exceeds practical Roman notation range.</p>
+
+<h1>VI. Addition</h1>
+<h2>The Four-Step Algorithm</h2>
+<ol class="step-list">
+  <li><strong>Expand.</strong> Write both numerals in fully expanded additive form. Replace all subtractive notation: <span class="rn">IV → V − I</span>, <span class="rn">XL → L − X</span>, etc.</li>
+  <li><strong>Collect.</strong> Group all symbols of the same denomination together.</li>
+  <li><strong>Reduce upward.</strong> Apply reduction rules until no group exceeds its threshold.</li>
+  <li><strong>Recompose.</strong> Apply subtractive re-composition for the final conventional form.</li>
+</ol>
+<h2>Upward Reduction Rules</h2>
+<ul class="rule-list">
+  <li><span class="rn">IIIII → V</span>   five ones = one five</li>
+  <li><span class="rn">VV → X</span>   two fives = one ten</li>
+  <li><span class="rn">XXXXX → L</span>   five tens = one fifty</li>
+  <li><span class="rn">LL → C</span>   two fifties = one hundred</li>
+  <li><span class="rn">CCCCC → D</span>   five hundreds = one five-hundred</li>
+  <li><span class="rn">DD → M</span>   two five-hundreds = one thousand</li>
+</ul>
+<div class="example">
+  <div class="example-title">Worked Example — XLVII + XXXIX</div>
+  <div class="notation-box">
+    <span class="label">Step 1 — Expand</span>
+    <span class="expr">XLVII = L − X + V + II    XXXIX = XXX + X − I</span>
+    <span class="label" style="margin-top:10px">Step 2 — Collect</span>
+    <span class="expr">L + (−X + X) + XXX + V + II − I = L + XXX + V + II − I</span>
+    <span class="label" style="margin-top:10px">Step 3 — Reduce</span>
+    <span class="expr">L + XXX + V + I = LXXXVI</span>
+    <div class="result">= LXXXVI</div>
+  </div>
+  <span class="verify">Verification: 47 + 39 = 86 ✓</span>
+</div>
+
+<h1>VII. Subtraction</h1>
+<h2>The Five-Step Algorithm</h2>
+<ol class="step-list">
+  <li><strong>Expand</strong> both numerals in additive form.</li>
+  <li><strong>Subtract</strong> symbol by symbol, largest magnitude first.</li>
+  <li><strong>Trade downward</strong> when a denomination to subtract exceeds what is available.</li>
+  <li><strong>Continue</strong> until all subtractions are resolved.</li>
+  <li><strong>Simplify</strong> and recompose.</li>
+</ol>
+<h2>Trading Rules (Downward Exchange)</h2>
+<ul class="rule-list">
+  <li><span class="rn">V → IIII</span>   trade one V for four I</li>
+  <li><span class="rn">X → VIIII</span>   trade one X for one V and four I</li>
+  <li><span class="rn">L → XXXX</span>   trade one L for four X</li>
+  <li><span class="rn">C → LXXXX</span>   trade one C for L + XXXX</li>
+  <li><span class="rn">D → CCCC</span>   trade one D for four C</li>
+  <li><span class="rn">M → DCCCC</span>   trade one M for D + CCCC</li>
+</ul>
+<p><strong>Non-negativity constraint:</strong> The Roman system contains no notation for negative quantities. If the subtrahend exceeds the minuend, the operation is undefined within this system.</p>
+<div class="example">
+  <div class="example-title">Worked Example — LXXXVI − XLVII</div>
+  <div class="notation-box">
+    <span class="label">Expand both</span>
+    <span class="expr">LXXXVI = L + XXX + V + I    XLVII = L − X + V + II</span>
+    <span class="label" style="margin-top:10px">Subtract (distribute the minus)</span>
+    <span class="expr">(L + XXX + V + I) − (L − X + V + II)</span>
+    <span class="expr">= L + XXX + V + I − L + X − V − II</span>
+    <span class="expr">= XXX + X + (V − V) + (I − II) = XXXX − I</span>
+    <span class="expr">Trade X → VIIII: XXXIX + I − I + ... = XXXIX</span>
+    <div class="result">= XXXIX</div>
+  </div>
+  <span class="verify">Verification: 86 − 47 = 39 ✓</span>
+</div>
+
+<h1>VIII. Multiplication — The Complete Algorithm</h1>
+<ol class="step-list">
+  <li><strong>Decompose</strong> both factors into expanded additive form. Expand all subtractive notation: <span class="rn">XIV → X + V − I</span>, <span class="rn">XL → L − X</span>, <span class="rn">CM → M − C</span>.</li>
+  <li><strong>Set up</strong> the distribution: write as <span class="rn">(sum₁)[sum₂]</span>.</li>
+  <li><strong>Distribute</strong> using the distributive law. Generate every partial product <span class="rn">aᵢ[bⱼ]</span> for all term pairs.</li>
+  <li><strong>Apply sign rules.</strong> Track positive and negative signs through every term. <span class="rn">(−A)[B] = −A[B]</span>. <span class="rn">(−A)[−B] = +A[B]</span>.</li>
+  <li><strong>Look up</strong> each partial product in the Primitive Grouping Table (§ V).</li>
+  <li><strong>Collect, reduce, recompose.</strong> Sum all positive terms; subtract all negative terms; apply reduction rules; recompose to standard subtractive notation.</li>
+</ol>
+<p>"One need not know how to multiply in general; one need only know how to multiply the seven symbols by one another. Every other product reduces to this."</p>
+
+<h1>IX. Worked Examples</h1>
+
+<div class="example">
+  <div class="example-title">Example I — Simple (no subtractive notation): XVII × II</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">XVII = X + V + II</span>
+    <span class="label" style="margin-top:8px">Distribute</span>
+    <span class="expr">(X + V + II)[II] = X[II] + V[II] + II[II]</span>
+    <span class="label" style="margin-top:8px">Look up</span>
+    <span class="expr">X[II] = XX    V[II] = X    II[II] = IV</span>
+    <span class="label" style="margin-top:8px">Collect</span>
+    <span class="expr">XX + X + IV = XXXIV</span>
+    <div class="result">= XXXIV</div>
+  </div>
+  <span class="verify">Verification: 17 × 2 = 34 ✓</span>
+</div>
+
+<div class="example">
+  <div class="example-title">Example II — One subtractive numeral: XIV × XII</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">XIV = X + V − I    XII = X + II</span>
+    <span class="label" style="margin-top:8px">Distribute</span>
+    <span class="expr">(X + V − I)[X + II]</span>
+    <span class="expr">= X[X] + X[II] + V[X] + V[II] − I[X] − I[II]</span>
+    <span class="label" style="margin-top:8px">Look up</span>
+    <span class="expr">C + XX + L + X − X − II</span>
+    <span class="label" style="margin-top:8px">Collect</span>
+    <span class="expr">C + L + XX + X − X − II = C + L + XX − II = CLXX − II</span>
+    <div class="result">= CLXVIII</div>
+  </div>
+  <span class="verify">Verification: 14 × 12 = 168 ✓</span>
+</div>
+
+<div class="example">
+  <div class="example-title">Example III — Two-digit factors: XXIV × XIII</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">XXIV = XX + V − I    XIII = X + III</span>
+    <span class="label" style="margin-top:8px">Distribute</span>
+    <span class="expr">(XX + V − I)[X + III]</span>
+    <span class="expr">= XX[X] + XX[III] + V[X] + V[III] − I[X] − I[III]</span>
+    <span class="label" style="margin-top:8px">Look up</span>
+    <span class="expr">CC + LX + L + XV − X − III</span>
+    <span class="label" style="margin-top:8px">Collect</span>
+    <span class="expr">CC + L + (LX − X) + XV − III = CC + L + L + XII = CC + C + XII</span>
+    <div class="result">= CCCXII</div>
+  </div>
+  <span class="verify">Verification: 24 × 13 = 312 ✓</span>
+</div>
+
+<div class="example">
+  <div class="example-title">Example IV — Both factors subtractive: XL × XXV</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">XL = L − X    XXV = XX + V</span>
+    <span class="label" style="margin-top:8px">Distribute</span>
+    <span class="expr">(L − X)[XX + V] = L[XX] + L[V] − X[XX] − X[V]</span>
+    <span class="label" style="margin-top:8px">Look up</span>
+    <span class="expr">M + CCL − CC − L</span>
+    <span class="label" style="margin-top:8px">Collect</span>
+    <span class="expr">M + (CCL − CC − L) = M + (CCL − CCL) = M</span>
+    <div class="result">= M</div>
+  </div>
+  <span class="verify">Verification: 40 × 25 = 1,000 ✓</span>
+</div>
+
+<div class="example">
+  <div class="example-title">Example V — Negative × Negative term: IX × IX</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">IX = X − I   (both factors)</span>
+    <span class="label" style="margin-top:8px">Distribute</span>
+    <span class="expr">(X − I)[X − I] = X[X] − X[I] − I[X] + I[I]</span>
+    <span class="label" style="margin-top:4px">Note: (−I)[−I] = +I[I] — negative × negative = positive</span>
+    <span class="label" style="margin-top:8px">Look up</span>
+    <span class="expr">C − X − X + I</span>
+    <span class="label" style="margin-top:8px">Collect</span>
+    <span class="expr">C − XX + I = LXXX + I</span>
+    <div class="result">= LXXXI</div>
+  </div>
+  <span class="verify">Verification: 9 × 9 = 81 ✓</span>
+</div>
+
+<div class="example">
+  <div class="example-title">Example VI — Engineer's scale: LX × XII</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">LX = L + X    XII = X + II</span>
+    <span class="label" style="margin-top:8px">Distribute</span>
+    <span class="expr">(L + X)[X + II] = L[X] + L[II] + X[X] + X[II]</span>
+    <span class="label" style="margin-top:8px">Look up &amp; Collect</span>
+    <span class="expr">D + C + C + XX = D + CC + XX</span>
+    <div class="result">= DCCXX</div>
+  </div>
+  <span class="verify">Verification: 60 × 12 = 720 ✓</span>
+</div>
+
+<div class="example">
+  <div class="example-title">Example VII — Full expansion (12 partial products): XLIV × XVI</div>
+  <div class="notation-box">
+    <span class="label">Decompose</span>
+    <span class="expr">XLIV = L − X + V − I    XVI = X + V + I</span>
+    <span class="label" style="margin-top:8px">Distribute (12 terms)</span>
+    <span class="expr">L[X]+L[V]+L[I] − X[X]−X[V]−X[I] + V[X]+V[V]+V[I] − I[X]−I[V]−I[I]</span>
+    <span class="label" style="margin-top:8px">Look up all terms</span>
+    <span class="expr">D+CCL+L − C−L−X + L+XXV+V − X−V−I</span>
+    <span class="label" style="margin-top:8px">Collect positives &amp; negatives</span>
+    <span class="expr">Positives: D(500)+CCL(250)+L(50)+L(50)+XXV(25)+V(5) = 880</span>
+    <span class="expr">Negatives: C(100)+L(50)+X(10)+X(10)+V(5)+I(1) = 176</span>
+    <span class="expr">Net: 880 − 176 = 704</span>
+    <div class="result">= DCCIV</div>
+  </div>
+  <span class="verify">Verification: 44 × 16 = 704 ✓</span>
+</div>
+
+<h1>X. The System Limit</h1>
+<p>"Every system of notation has its boundary. The Roman system, in its standard form, reaches its terminus at <span class="rn">MMMCMXCIX</span>."</p>
+<table>
+  <tr><th>Form</th><th>Value</th><th>Status</th></tr>
+  <tr><td><span class="rn">MMMCMXCIX</span></td><td>3,999</td><td>Standard maximum</td></tr>
+  <tr><td><span class="rn">MMMM</span></td><td>4,000</td><td>Extended notation (intermediate use)</td></tr>
+  <tr><td><span class="rn">MMMMM</span></td><td>5,000</td><td>Extended; valid as intermediate result</td></tr>
+  <tr><td><span class="rn">MMMDDDCCCLLLXXXVVVIII</span></td><td>4,998</td><td>Maximum all-symbol repetition form</td></tr>
+</table>
+<p class="limit-note">For intermediate calculations that briefly exceed <span class="rn">MMMCMXCIX</span>, extended notation is permitted. Final answers should be reduced to standard form when within range. The largest multiplication whose result remains within standard notation is approximately <span class="rn">LXIII × LXIII = MMMCMLXIX</span> (63 × 63 = 3,969).</p>
+
+<footer>Made with IBM Bob</footer>
+</div>
+</body>
+</html>
